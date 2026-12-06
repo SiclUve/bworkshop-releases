@@ -37,7 +37,7 @@ from fights.furye import Furye
 from geometry import IsoMap
 
 APP = "Tactique Solver"
-VERSION = "3.0.0-beta"
+VERSION = "3.0.1-beta"
 FIGHTS = (Bolgrot, Minogolem, Rainikrone, Grougalorasalar, Ambre, Jardin, Cra, Vulbis, Furye)
 
 CONF_DIR = Path(os.environ.get("TS_CONF_DIR") or Path(os.environ.get("APPDATA", Path.home())) / "TactiqueSolver")
@@ -718,7 +718,7 @@ HOTKEY_CHOICES = [f"<f{i}>" for i in range(1, 13)] + [f"<ctrl>+<f{i}>" for i in 
 
 class HotkeysDialog(QDialog):
     def __init__(self, mapping, parent=None):
-        super().__init__(parent)
+        super().__init__(parent, Qt.WindowType.WindowStaysOnTopHint)
         self.setWindowTitle("Raccourcis clavier")
         self.setMinimumWidth(340)
         lay = QVBoxLayout(self)
@@ -771,7 +771,7 @@ class LegendDialog(QDialog):
     """Légende visuelle rapide des couleurs et raccourcis en jeu."""
 
     def __init__(self, hk, parent=None):
-        super().__init__(parent)
+        super().__init__(parent, Qt.WindowType.WindowStaysOnTopHint)
         self.setWindowTitle("Légende & raccourcis")
         self.setMinimumWidth(360)
         lay = QVBoxLayout(self)
@@ -1960,7 +1960,7 @@ class Controller(QObject):
         p.btn_more.clicked.connect(lambda: self.guard(self.recalc, True))
         p.btn_reset.clicked.connect(lambda: self.guard(self.restart))
         p.btn_close.clicked.connect(self.quit)
-        p.btn_help.clicked.connect(lambda: self.guard(lambda: LegendDialog(self.conf.get("hotkeys", {}), p).exec()))
+        p.btn_help.clicked.connect(lambda: self.guard(self.show_legend))
         p.btn_compact.clicked.connect(lambda: self.guard(p.set_compact, not p._compact))
         p.btn_min.clicked.connect(lambda: self.guard(self.toggle_fold))
         p.board.edited.connect(lambda r, c, s: self.guard(self.edit, (r, c), s))
@@ -2429,9 +2429,15 @@ class Controller(QObject):
                 p.btn_primary.setText(lbl)
             p.btn_primary.update()
 
+    def show_legend(self):
+        dlg = LegendDialog(self.conf.get("hotkeys", {}), self.panel)
+        QTimer.singleShot(0, lambda: (dlg.raise_(), dlg.activateWindow()))
+        dlg.exec()
+
     def edit_hotkeys(self):
         dlg = HotkeysDialog(self.conf.get("hotkeys", {}), self.panel)
         polish_inputs(dlg)
+        QTimer.singleShot(0, lambda: (dlg.raise_(), dlg.activateWindow()))
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         new_map = dlg.result_map()

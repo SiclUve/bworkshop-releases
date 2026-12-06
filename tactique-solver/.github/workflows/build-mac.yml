@@ -28,10 +28,10 @@ jobs:
           cp -R dist/TactiqueSolver.app dmg_stage/
           cp README.md dmg_stage/
           ln -s /Applications dmg_stage/Applications
-          hdiutil create -volname "Tactique Solver" -srcfolder dmg_stage -ov -format UDZO TactiqueSolver-3.0.0-beta-mac.dmg
+          hdiutil create -volname "Tactique Solver" -srcfolder dmg_stage -ov -format UDZO TactiqueSolver-3.0.1-beta-mac.dmg
 
       - name: Upload macOS DMG artifact
         uses: actions/upload-artifact@v4
         with:
           name: TactiqueSolver-mac-dmg
-          path: TactiqueSolver-3.0.0-beta-mac.dmg
+          path: TactiqueSolver-3.0.1-beta-mac.dmg
