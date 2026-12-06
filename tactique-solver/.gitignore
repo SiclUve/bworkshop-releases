@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+build/
+dist/
+release/
+tests/
+_sauvegarde_2.8.1/
+engines/*.dll
+engines/*.dylib
+engines/*.so
+*.spec
+*.log
+*.tmp
+.DS_Store

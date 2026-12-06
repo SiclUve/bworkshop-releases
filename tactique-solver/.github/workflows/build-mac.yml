@@ -1,0 +1,37 @@
+name: Build macOS Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build .app with build_mac.sh
+        run: |
+          chmod +x build_mac.sh
+          bash build_mac.sh
+
+      - name: Create .dmg installer
+        run: |
+          mkdir -p dmg_stage
+          cp -R dist/TactiqueSolver.app dmg_stage/
+          cp README.md dmg_stage/
+          ln -s /Applications dmg_stage/Applications
+          hdiutil create -volname "Tactique Solver" -srcfolder dmg_stage -ov -format UDZO TactiqueSolver-3.0.0-beta-mac.dmg
+
+      - name: Upload macOS DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TactiqueSolver-mac-dmg
+          path: TactiqueSolver-3.0.0-beta-mac.dmg
