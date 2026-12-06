@@ -3,7 +3,7 @@ Unicode true
 !include "MUI2.nsh"
 
 !define APP_NAME "Tactique Solver"
-!define APP_VERSION "3.1.0-beta"
+!define APP_VERSION "3.1.1-beta"
 !define EXE_NAME "TactiqueSolver.exe"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\TactiqueSolver"
 

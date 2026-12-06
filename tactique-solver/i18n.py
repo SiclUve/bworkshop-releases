@@ -2,6 +2,8 @@
 import re
 
 _LANG = "fr"
+_HK = {}
+_HK_RE = re.compile(r"\b(F5|F6|F7|F8|F9|F10|F11)\b")
 
 
 def get_lang():
@@ -12,6 +14,18 @@ def set_lang(lang):
     global _LANG
     _LANG = "en" if str(lang).lower().startswith("en") else "fr"
     return _LANG
+
+
+def set_hotkeys(hk_map):
+    """hk_map : {'F6': 'Ctrl+F6', 'F7': 'F2', ...} pour adapter tutoriels, guides et boutons."""
+    global _HK
+    _HK = dict(hk_map or {})
+
+
+def apply_hotkeys(text):
+    if not _HK or not text or not isinstance(text, str):
+        return text
+    return _HK_RE.sub(lambda m: _HK.get(m.group(1), m.group(1)), text)
 
 
 UI = {
@@ -232,7 +246,8 @@ UI = {
 
 def t(key, **kw):
     s = UI.get(_LANG, UI["fr"]).get(key) or UI["fr"].get(key, key)
-    return s.format(**kw) if kw else s
+    out = s.format(**kw) if kw else s
+    return apply_hotkeys(out) if not kw else out
 
 
 FIGHT_META = {
@@ -459,7 +474,8 @@ FIGHT_META = {
 
 def fight_meta(key, field, default=""):
     d = FIGHT_META.get(key, {}).get(_LANG) or FIGHT_META.get(key, {}).get("fr") or {}
-    return d.get(field, default)
+    v = d.get(field, default)
+    return apply_hotkeys(v) if isinstance(v, str) else v
 
 
 TUTORIALS = {
@@ -726,7 +742,8 @@ TUTORIALS = {
 
 def tutorial(key):
     d = TUTORIALS.get(key, {})
-    return d.get(_LANG) or d.get("fr") or ("", [], [])
+    ov, steps, tips = d.get(_LANG) or d.get("fr") or ("", [], [])
+    return apply_hotkeys(ov), [apply_hotkeys(s) for s in steps], [apply_hotkeys(s) for s in tips]
 
 
 # Traductions des contrôles spécifiques des 9 combats
@@ -842,7 +859,11 @@ def c(key, **kw):
     v = CTRL.get(_LANG, CTRL["fr"]).get(key)
     if v is None:
         v = CTRL["fr"].get(key, key)
-    return v.format(**kw) if (kw and isinstance(v, str)) else v
+    if isinstance(v, str):
+        return apply_hotkeys(v.format(**kw) if kw else v)
+    if isinstance(v, tuple):
+        return tuple(apply_hotkeys(x) if isinstance(x, str) else x for x in v)
+    return v
 
 
 # Traduction légère des textes dynamiques (étapes, actions, stats, messages) quand la langue est EN

@@ -14,8 +14,8 @@ from pathlib import Path
 # numpy ne sert qu'à des calculs simples : un seul fil OpenBLAS (sinon ~500 Mo de mémoire réservée pour rien).
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np  # noqa: E402
-from PyQt6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QThread, QTimer, pyqtSignal
-from PyQt6.QtGui import (QColor, QCursor, QFont, QFontMetricsF, QGuiApplication, QImage, QLinearGradient, QPainter,
+from PyQt6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QThread, QTimer, pyqtSignal
+from PyQt6.QtGui import (QColor, QCursor, QFont, QFontMetricsF, QGuiApplication, QIcon, QImage, QLinearGradient, QPainter,
                          QPainterPath, QPen, QPolygonF, QRadialGradient)
 from PyQt6.QtWidgets import (QAbstractSpinBox, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
                              QFormLayout, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizeGrip,
@@ -38,7 +38,7 @@ from fights.furye import Furye
 from geometry import IsoMap
 
 APP = "Tactique Solver"
-VERSION = "3.1.0-beta"
+VERSION = "3.1.1-beta"
 FIGHTS = (Bolgrot, Minogolem, Rainikrone, Grougalorasalar, Ambre, Jardin, Cra, Vulbis, Furye)
 
 CONF_DIR = Path(os.environ.get("TS_CONF_DIR") or Path(os.environ.get("APPDATA", Path.home())) / "TactiqueSolver")
@@ -1317,12 +1317,16 @@ class GuideCard(QWidget):
             "QPushButton:hover { color: #f4f1ea; }")
         self.hdr_btn.clicked.connect(self.toggle)
         hdr.addWidget(self.hdr_btn, 1)
-        self.btn_tut = QPushButton(f"📖 {i18n.t('btn_tutorial')}")
+        self.btn_tut = QPushButton(i18n.t("btn_tutorial"))
+        pm_tut = icons.pixmap("ui_tutorial")
+        if pm_tut is not None:
+            self.btn_tut.setIcon(QIcon(pm_tut))
+            self.btn_tut.setIconSize(QSize(16, 16))
         self.btn_tut.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_tut.setToolTip(i18n.t("tip_tutorial"))
         self.btn_tut.setStyleSheet(
             "QPushButton { background: rgba(255,255,255,0.06); border: 1px solid #44403d; border-radius: 5px; "
-            "padding: 1px 7px; font-size: 10.5px; font-weight: 700; color: #ece6da; }"
+            "padding: 2px 8px 2px 6px; font-size: 10.5px; font-weight: 700; color: #ece6da; }"
             "QPushButton:hover { background: rgba(255,255,255,0.14); border-color: #7c756f; color: #ffffff; }")
         hdr.addWidget(self.btn_tut, 0)
         lay.addLayout(hdr)
@@ -1348,7 +1352,7 @@ class GuideCard(QWidget):
         self.rows_box.setVisible(exp)
         lbl = i18n.t("guide_title")
         self.hdr_btn.setText(f"{lbl}   ▾" if exp else f"{lbl}   ▸")
-        self.btn_tut.setText(f"📖 {i18n.t('btn_tutorial')}")
+        self.btn_tut.setText(i18n.t("btn_tutorial"))
         self.btn_tut.setToolTip(i18n.t("tip_tutorial"))
 
     def set_steps(self, text):
@@ -2002,6 +2006,7 @@ class Controller(QObject):
         self.app = app
         self.conf = load_conf()
         i18n.set_lang(self.conf.get("lang", "fr"))
+        self._sync_i18n_hotkeys()
         self.screens = QGuiApplication.screens()
         self.screen_idx = min(max(0, self.conf["screen"]), len(self.screens) - 1)
         self.migrate_geo()
@@ -2560,6 +2565,14 @@ class Controller(QObject):
         QTimer.singleShot(0, lambda: (dlg.raise_(), dlg.activateWindow()))
         dlg.exec()
 
+    def _sync_i18n_hotkeys(self):
+        hk = self.conf.get("hotkeys", DEFAULT_CONF["hotkeys"])
+        k = lambda name: fmt_key(hk.get(name, DEFAULT_CONF["hotkeys"][name]))
+        i18n.set_hotkeys({
+            "F5": k("prev"), "F6": k("read"), "F7": k("next"), "F8": k("toggle"),
+            "F9": k("verify"), "F10": k("edit"), "F11": k("compact"),
+        })
+
     def edit_hotkeys(self):
         dlg = HotkeysDialog(self.conf.get("hotkeys", {}), self.panel)
         polish_inputs(dlg)
@@ -2569,17 +2582,21 @@ class Controller(QObject):
         new_map = dlg.result_map()
         dup = sorted({fmt_key(c) for c in new_map.values() if list(new_map.values()).count(c) > 1})
         if dup:
-            self.say(f"Raccourcis non enregistrés : {', '.join(dup)} sert à deux actions.")
+            self.say(i18n.t("say_hk_dup", dup=", ".join(dup)))
             return
         self.set_conf("hotkeys", new_map)
+        self._sync_i18n_hotkeys()
         if self.hotkeys is not None:
             self.hotkeys.stop()
             self.hotkeys = Hotkeys(new_map)
             self.hotkeys.fired.connect(self.on_hotkey)
             if self.hotkeys.error:
-                self.say(f"Raccourcis invalides ({self.hotkeys.error}).")
+                self.say(i18n.t("say_hk_invalid", err=self.hotkeys.error))
             else:
-                self.say("Raccourcis enregistrés et actifs.")
+                self.say(i18n.t("say_hk_saved"))
+        self.panel.apply_lang()
+        if self.fight is not None:
+            self.panel.set_fight(self.fight)
         self.update_hotkey_labels()
 
     def open_conf_dir(self):
