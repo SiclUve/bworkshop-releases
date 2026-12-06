@@ -6,6 +6,7 @@ et le numéro sur la pointe haute de la case pour laisser voir ce qu'elle contie
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QLinearGradient, QPainterPath, QPen, QPolygonF
 
+import i18n
 import icons
 from fights import base
 
@@ -160,15 +161,15 @@ def turn_acts(ctl):
     if st is None:
         return [], 0
     if st.end_turn_before and not ctl.turn_ack:
-        return [("pass", "Passer le tour", True)] + [(k, t, False) for k, t in st.acts], 0
-    out = [(k, t, k != "pass" or len(st.acts) == 1) for k, t in st.acts]
+        return [("pass", i18n.t("hud_pass_turn"), True)] + [(k, i18n.tr_text(t), False) for k, t in st.acts], 0
+    out = [(k, i18n.tr_text(t), k != "pass" or len(st.acts) == 1) for k, t in st.acts]
     for nx in ctl.steps[ctl.step_idx + 1:]:
         if st.ends_turn or nx.new_plan:
             break
         if nx.end_turn_before:
-            out.append(("pass", "Passer", False))
+            out.append(("pass", i18n.t("hud_pass"), False))
             break
-        out += [(k, t, False) for k, t in nx.acts]
+        out += [(k, i18n.tr_text(t), False) for k, t in nx.acts]
         st = nx
     cut = 6
     return out[:cut], max(0, len(out) - cut)
@@ -221,13 +222,13 @@ def strip(p, ctl, size, pos, detail, why):
         chips.append((None, t, False, f, 0, x, QFontMetricsF(f).horizontalAdvance(t) + 8 * z, [], 0))
         x += chips[-1][6] + gap
     chips_w = max(0, x - gap)
-    line = st.text if st.acts else f"{st.title} · {st.text}"
+    line = i18n.tr_text(st.text) if st.acts else f"{i18n.tr_text(st.title)} · {i18n.tr_text(st.text)}"
     if st.end_turn_before and not ctl.turn_ack:
-        line = "Passez votre tour d'abord. Ensuite : " + line
+        line = i18n.t("hud_end_first") + line
     rows = [(line, font(15 * z), CREAM)]
-    stats = ctl.fight.hud(st, ctl.step_idx) if detail else []
+    stats = [(i18n.tr_text(a), i18n.tr_text(b), col) for a, b, col in ctl.fight.hud(st, ctl.step_idx)] if detail else []
     if detail and why and st.why:
-        rows.append((st.why, font(13 * z, False), MUTED))
+        rows.append((i18n.tr_text(st.why), font(13 * z, False), MUTED))
     fs, fv = font(12 * z, False), font(15 * z)
     stat_w = [QFontMetricsF(fs).horizontalAdvance(a) + QFontMetricsF(fv).horizontalAdvance(b) + 6 * z
               for a, b, _ in stats]

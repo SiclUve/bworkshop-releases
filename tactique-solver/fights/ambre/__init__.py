@@ -1,6 +1,7 @@
 """Le serment de l'ambre (Ocre d'ambre) : Memory de 32 Malters. Le plan avance au rythme des réponses du joueur."""
 from PyQt6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel, QPushButton, QSpinBox
 
+import i18n
 from .. import base
 from ..base import Mark, Step
 from . import brain as B, detect, rules as R
@@ -70,15 +71,15 @@ class Ambre(base.Fight):
     def build_controls(self, lay):
         row = QHBoxLayout()
         for t in R.TYPES + (B.EMPTY,):
-            b = QPushButton(R.FR.get(t, "Vide"))
+            b = QPushButton(R.FR.get(t, i18n.c("ambre_empty")))
             b.setStyleSheet(f"color: {COL.get(t, '#d8ccb8')}; font-weight: 700; padding: 5px 4px;")
             b.clicked.connect(lambda _=False, k=t: self.ctl.guard(self.answer, k))
             row.addWidget(b)
         lay.addLayout(row)
         row = QHBoxLayout()
-        for txt, tip, fn in (("Valider", "Valider les cases pointées (glyphes ou îlot survolé)", self.validate),
-                             ("Je ne sais pas", "Passer cette question", self.ignore),
-                             ("⌫", "Revenir avant la dernière réponse", self.undo)):
+        for txt, tip, fn in ((i18n.c("ambre_validate"), i18n.c("ambre_validate_tip"), self.validate),
+                             (i18n.c("ambre_idk"), i18n.c("ambre_idk_tip"), self.ignore),
+                             ("⌫", i18n.c("ambre_undo_tip"), self.undo)):
             b = QPushButton(txt)
             b.setToolTip(tip)
             b.clicked.connect(lambda _=False, f=fn: self.ctl.guard(f))
@@ -86,19 +87,19 @@ class Ambre(base.Fight):
         lay.addLayout(row)
         row = QHBoxLayout()
         self.sp_turn, self.sp_pv = QSpinBox(), QSpinBox()
-        for w, n, hi, k in ((self.sp_turn, "Tour", 31, "turn"), (self.sp_pv, "PV", R.PV, "pv")):
+        for w, n, hi, k in ((self.sp_turn, i18n.c("ambre_turn"), 31, "turn"), (self.sp_pv, i18n.c("ambre_hp"), R.PV, "pv")):
             w.setRange(1, hi)
             w.valueChanged.connect(lambda v, k=k: self.set_val(k, v))
             row.addWidget(QLabel(n))
             row.addWidget(w)
         self.mode = QComboBox()
-        self.mode.addItems(MODES)
-        self.mode.setToolTip("Ce que font un clic dans le petit plateau et F10. Sur l'îlot central : votre position.")
+        self.mode.addItems(i18n.c("ambre_modes"))
+        self.mode.setToolTip(i18n.c("ambre_mode_tip"))
         row.addWidget(self.mode, 1)
         lay.addLayout(row)
-        self.cb_hover = QCheckBox("Repérer en survolant avec Perception (gratuit, plus long)")
+        self.cb_hover = QCheckBox(i18n.c("ambre_hover"))
         self.cb_hover.setChecked(self.s.hover)
-        self.cb_hover.setToolTip("Sans lancer le sort : l'infobulle de votre personnage annonce +1 PV sur un Malter.")
+        self.cb_hover.setToolTip(i18n.c("ambre_hover_tip"))
         self.cb_hover.toggled.connect(self.set_hover)
         lay.addWidget(self.cb_hover)
         self.lbl = QLabel("")

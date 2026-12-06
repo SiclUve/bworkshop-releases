@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (QAbstractSpinBox, QApplication, QCheckBox, QComboBo
 
 import calib
 import hud
+import i18n
 import icons
 from fights import base
 from fights.ambre import Ambre
@@ -37,7 +38,7 @@ from fights.furye import Furye
 from geometry import IsoMap
 
 APP = "Tactique Solver"
-VERSION = "3.0.1-beta"
+VERSION = "3.1.0-beta"
 FIGHTS = (Bolgrot, Minogolem, Rainikrone, Grougalorasalar, Ambre, Jardin, Cra, Vulbis, Furye)
 
 CONF_DIR = Path(os.environ.get("TS_CONF_DIR") or Path(os.environ.get("APPDATA", Path.home())) / "TactiqueSolver")
@@ -55,6 +56,7 @@ DEFAULT_CONF = {
     "mode": "detail", "why": True,   # affichage sur le jeu
     "sound": False,                  # bip discret en fin de calcul long ou sur écart F9
     "dofus_focus": True,             # raccourcis et suivi actifs uniquement sur Dofus ou l'appli
+    "lang": "fr",                    # langue de l'interface ("fr" ou "en")
     "hud_pos": {},                   # place de la bande, par écran (fractions : centre x, haut y)
 }
 ACCENT, PINK, INK, CREAM, WARN, OK = "#5ef0ff", "#ff7ad9", "#151311", "#f3f1ef", "#ff8a7a", "#8dffb0"
@@ -454,8 +456,7 @@ class PlaceTool(QWidget):
         p.fillRect(self.rect(), QColor(0, 0, 0, 60))
         p.setPen(QColor(CREAM))
         p.setFont(hud.font(18))
-        p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
-                   "Cliquez où placer le haut de la bande du tour\nEspace : placement automatique · Échap : annuler")
+        p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, i18n.t("place_prompt"))
 
     def mousePressEvent(self, e):
         q = e.position()
@@ -506,10 +507,11 @@ class CalibrationTool(QWidget):
             for c in self.cells():
                 x, y = self.geo.cell_xy(*c)
                 p.drawPolygon(diamond(x * k, y * k, self.geo.tile_w * k, self.geo.tile_h * k, 0.95))
-            txt = ("La grille colle aux cases ?  Entrée : valider · flèches : déplacer · + / - : taille · "
-                   "Retour arrière : recommencer · Échap : annuler")
+            txt = i18n.t("calib_confirm")
         else:
-            txt = f"Cliquez {self.ctl.fight.calib_refs[len(self.pts)][1]}   (Échap : annuler)"
+            cal = i18n.fight_meta(self.ctl.fight.key, "calib", ())
+            ref = cal[len(self.pts)] if len(self.pts) < len(cal) else self.ctl.fight.calib_refs[len(self.pts)][1]
+            txt = i18n.t("calib_click", ref=ref)
         if self.msg:
             txt = self.msg + "\n" + txt
         p.setPen(QColor(CREAM))
@@ -719,12 +721,12 @@ HOTKEY_CHOICES = [f"<f{i}>" for i in range(1, 13)] + [f"<ctrl>+<f{i}>" for i in 
 class HotkeysDialog(QDialog):
     def __init__(self, mapping, parent=None):
         super().__init__(parent, Qt.WindowType.WindowStaysOnTopHint)
-        self.setWindowTitle("Raccourcis clavier")
+        self.setWindowTitle(i18n.t("hk_title"))
         self.setMinimumWidth(340)
         lay = QVBoxLayout(self)
         form = QFormLayout()
         self.combos = {}
-        for key, label in HOTKEY_LABELS:
+        for key, _label in HOTKEY_LABELS:
             cb = QComboBox()
             cb.setEditable(True)
             for c in HOTKEY_CHOICES:
@@ -736,17 +738,17 @@ class HotkeysDialog(QDialog):
             else:
                 cb.setEditText(cur)
             self.combos[key] = cb
-            form.addRow(label, cb)
+            form.addRow(i18n.t(f"hk_{key}"), cb)
         lay.addLayout(form)
-        info = QLabel("Choisissez une touche dans la liste (ou tapez une combinaison pynput, ex. <ctrl>+r).")
+        info = QLabel(i18n.t("hk_info"))
         info.setObjectName("muted")
         info.setWordWrap(True)
         lay.addWidget(info)
         btns = QDialogButtonBox(QDialogButtonBox.StandardButton.RestoreDefaults |
                                 QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        btns.button(QDialogButtonBox.StandardButton.RestoreDefaults).setText("Par défaut")
-        btns.button(QDialogButtonBox.StandardButton.Ok).setText("Enregistrer")
-        btns.button(QDialogButtonBox.StandardButton.Cancel).setText("Annuler")
+        btns.button(QDialogButtonBox.StandardButton.RestoreDefaults).setText(i18n.t("hk_default"))
+        btns.button(QDialogButtonBox.StandardButton.Ok).setText(i18n.t("hk_save"))
+        btns.button(QDialogButtonBox.StandardButton.Cancel).setText(i18n.t("hk_cancel"))
         btns.button(QDialogButtonBox.StandardButton.RestoreDefaults).clicked.connect(self._reset)
         btns.accepted.connect(self.accept)
         btns.rejected.connect(self.reject)
@@ -772,35 +774,65 @@ class LegendDialog(QDialog):
 
     def __init__(self, hk, parent=None):
         super().__init__(parent, Qt.WindowType.WindowStaysOnTopHint)
-        self.setWindowTitle("Légende & raccourcis")
+        self.setWindowTitle(i18n.t("legend_title"))
         self.setMinimumWidth(360)
         lay = QVBoxLayout(self)
         k = lambda name: fmt_key(hk.get(name, DEFAULT_CONF["hotkeys"][name]))
         ttl = THEMES.get(getattr(getattr(parent, "box", None), "key", "rainikrone"), THEMES["rainikrone"])[9]
         html = (
-            f"<h3 style='color:{ttl};margin:0 0 6px 0'>Couleurs sur la carte</h3>"
-            "<p style='margin:0 0 8px 0;line-height:1.45'>"
-            "<b style='color:#5ef0ff'>■ Cyan « 1 »</b> : case à viser maintenant<br>"
-            "<b style='color:#f1e9d2'>■ Clair « 2 », « 3 »</b> : coups suivants du tour<br>"
-            "<b style='color:#ff7ad9'>■ Rose</b> : case d'arrivée / échange<br>"
-            "<b style='color:#ffffff'>□ Blanc pointillé</b> : votre position<br>"
-            "<b style='color:#8dffb0'>■ Vert</b> : objectif / sortie<br>"
-            "<b style='color:#ff8a7a'>▨ Hachures rouges</b> : case mortelle ou risquée<br>"
-            "<b style='color:#ffffff'>?</b> : lecture incertaine (vérifiez avant de jouer)<br>"
-            "<b style='color:#ff8a7a'>≠</b> : écart détecté avec l'écran</p>"
-            f"<h3 style='color:{ttl};margin:4px 0 6px 0'>Raccourcis clavier</h3>"
+            f"<h3 style='color:{ttl};margin:0 0 6px 0'>{i18n.t('legend_colors')}</h3>"
+            f"<p style='margin:0 0 8px 0;line-height:1.45'>{i18n.t('legend_body')}</p>"
+            f"<h3 style='color:{ttl};margin:4px 0 6px 0'>{i18n.t('legend_keys')}</h3>"
             f"<p style='margin:0;line-height:1.45'>"
-            f"<b>{k('read')}</b> : lire l'écran et calculer<br>"
-            f"<b>{k('next')} / {k('prev')}</b> : étape suivante / précédente<br>"
-            f"<b>{k('toggle')}</b> : afficher ou cacher l'overlay<br>"
-            f"<b>{k('edit')}</b> : corriger la case sous la souris<br>"
-            f"<b>{k('verify')}</b> : vérifier l'écran par rapport au plan<br>"
-            f"<b>{k('compact')}</b> : basculer le mode minimal du panneau</p>"
+            + i18n.t("legend_keys_body", read=k("read"), next=k("next"), prev=k("prev"),
+                     toggle=k("toggle"), edit=k("edit"), verify=k("verify"), compact=k("compact"))
+            + "</p>"
         )
         lbl = QLabel(html)
         lbl.setWordWrap(True)
         lay.addWidget(lbl)
-        btn = QPushButton("Fermer")
+        btn = QPushButton(i18n.t("close"))
+        btn.clicked.connect(self.accept)
+        lay.addWidget(btn)
+
+
+class TutorialDialog(QDialog):
+    """Tutoriel détaillé du combat actif (comment fonctionne le solveur, étapes et astuces)."""
+
+    def __init__(self, fight_key, parent=None):
+        super().__init__(parent, Qt.WindowType.WindowStaysOnTopHint)
+        title = i18n.fight_meta(fight_key, "title", fight_key)
+        sub = i18n.fight_meta(fight_key, "sub", "")
+        self.setWindowTitle(i18n.t("tut_title", fight=title))
+        self.setMinimumWidth(440)
+        self.setMaximumHeight(620)
+        lay = QVBoxLayout(self)
+        lay.setSpacing(8)
+        ttl = THEMES.get(fight_key, THEMES["rainikrone"])[9]
+        overview, steps, tips = i18n.tutorial(fight_key)
+        steps_html = "".join(f"<li style='margin-bottom:4px'>{s}</li>" for s in steps)
+        tips_html = "".join(f"<li style='margin-bottom:4px'>{s}</li>" for s in tips)
+        html = (
+            f"<div style='font-size:15px;font-weight:700;color:#f7f5f0;margin-bottom:2px'>{title}</div>"
+            f"<div style='font-size:11px;color:{ttl};margin-bottom:10px'>❖  {sub}</div>"
+            f"<h3 style='color:{ttl};margin:4px 0 4px 0'>{i18n.t('tut_how')}</h3>"
+            f"<p style='margin:0 0 10px 0;line-height:1.45;color:#e6e2da'>{overview}</p>"
+            f"<h3 style='color:{ttl};margin:4px 0 4px 0'>{i18n.t('tut_steps')}</h3>"
+            f"<ol style='margin:0 0 10px 0;padding-left:18px;line-height:1.45;color:#e6e2da'>{steps_html}</ol>"
+            f"<h3 style='color:{ttl};margin:4px 0 4px 0'>{i18n.t('tut_tips')}</h3>"
+            f"<ul style='margin:0 0 10px 0;padding-left:18px;line-height:1.45;color:#dfdcd5'>{tips_html}</ul>"
+            f"<p style='margin:6px 0 0 0;font-size:11px;color:#949290'>{i18n.t('tut_note')}</p>"
+        )
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }")
+        lbl = QLabel(html)
+        lbl.setWordWrap(True)
+        lbl.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        scroll.setWidget(lbl)
+        lay.addWidget(scroll, 1)
+        btn = QPushButton(i18n.t("close"))
         btn.clicked.connect(self.accept)
         lay.addWidget(btn)
 
@@ -1146,14 +1178,14 @@ class FightCartouche(QWidget):
         if f is None:
             return ("", ttl, False)
         if self.ctl.solving is not None:
-            return ("⟳ Calcul…", acc, False)
+            return (f"⟳ {i18n.t('pill_solving')}", acc, False)
         if f.has_map and f.geo is not None:
-            return ("✓ Calibré", OK, True)
+            return (f"✓ {i18n.t('pill_calib_ok')}", OK, True)
         if f.key == "rainikrone":
             return ("✦ Auto", ACCENT, True)
         if self.ctl.needs_calib():
-            return ("◎ À calibrer", "#ffc46b", True)
-        return ("❖ Tactique", "#bcbab8", False)
+            return (f"◎ {i18n.t('pill_calib_need')}", "#ffc46b", True)
+        return (f"❖ {i18n.t('pill_ready')}", "#bcbab8", False)
 
     def mouseMoveEvent(self, e):
         _, _, clickable = self._status_badge()
@@ -1219,7 +1251,8 @@ class FightCartouche(QWidget):
             p.setPen(pc)
             p.drawText(self._pill_rect, Qt.AlignmentFlag.AlignCenter, st_txt)
         tx, avail = 54.0, max(60.0, (self._pill_rect.left() - 62.0) if pw else (w - 64.0))
-        f_title = self.ctl.fight.title if self.ctl.fight else APP
+        f_title = i18n.fight_meta(self.key, "title", self.ctl.fight.title) if self.ctl.fight else APP
+        badge_sub = i18n.fight_meta(self.key, "sub", badge_sub)
         ft = QFont("Segoe UI")
         ft.setPixelSize(14)
         ft.setWeight(QFont.Weight.Bold)
@@ -1276,7 +1309,7 @@ class GuideCard(QWidget):
         lay.setSpacing(4)
         hdr = QHBoxLayout()
         hdr.setContentsMargins(0, 0, 0, 0)
-        self.hdr_btn = QPushButton("MARCHE À SUIVRE   ▾")
+        self.hdr_btn = QPushButton(f"{i18n.t('guide_title')}   ▾")
         self.hdr_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.hdr_btn.setStyleSheet(
             "QPushButton { background: transparent; border: none; padding: 0; font-size: 10px; "
@@ -1284,6 +1317,14 @@ class GuideCard(QWidget):
             "QPushButton:hover { color: #f4f1ea; }")
         self.hdr_btn.clicked.connect(self.toggle)
         hdr.addWidget(self.hdr_btn, 1)
+        self.btn_tut = QPushButton(f"📖 {i18n.t('btn_tutorial')}")
+        self.btn_tut.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_tut.setToolTip(i18n.t("tip_tutorial"))
+        self.btn_tut.setStyleSheet(
+            "QPushButton { background: rgba(255,255,255,0.06); border: 1px solid #44403d; border-radius: 5px; "
+            "padding: 1px 7px; font-size: 10.5px; font-weight: 700; color: #ece6da; }"
+            "QPushButton:hover { background: rgba(255,255,255,0.14); border-color: #7c756f; color: #ffffff; }")
+        hdr.addWidget(self.btn_tut, 0)
         lay.addLayout(hdr)
         self.rows_box = QWidget()
         self.rows_lay = QVBoxLayout(self.rows_box)
@@ -1305,7 +1346,10 @@ class GuideCard(QWidget):
     def _apply(self, exp):
         self.expanded = exp
         self.rows_box.setVisible(exp)
-        self.hdr_btn.setText("MARCHE À SUIVRE   ▾" if exp else "MARCHE À SUIVRE   ▸")
+        lbl = i18n.t("guide_title")
+        self.hdr_btn.setText(f"{lbl}   ▾" if exp else f"{lbl}   ▸")
+        self.btn_tut.setText(f"📖 {i18n.t('btn_tutorial')}")
+        self.btn_tut.setToolTip(i18n.t("tip_tutorial"))
 
     def set_steps(self, text):
         self._user_toggled = False
@@ -1609,12 +1653,21 @@ class Panel(QWidget):
         self._flash_timer.setSingleShot(True)
         self._flash_timer.timeout.connect(lambda: self.ver_lbl.setText(f"v{VERSION}"))
         head.addStretch(1)
+        self.btn_lang = QPushButton(i18n.get_lang().upper(), self)
+        self.btn_lang.setFixedSize(28, 22)
+        self.btn_lang.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_lang.setToolTip(i18n.t("tip_lang"))
+        self.btn_lang.setStyleSheet(
+            "QPushButton { background: rgba(255,255,255,0.06); border: 1px solid #44403d; border-radius: 5px; "
+            "padding: 0; font-size: 10px; font-weight: 800; color: #e8e2d8; }"
+            "QPushButton:hover { background: rgba(255,255,255,0.16); color: #ffffff; }")
+        head.addWidget(self.btn_lang)
         self.btn_help = WindowCtrlButton("help", self)
         self.btn_compact = WindowCtrlButton("compact", self)
         self.btn_min = WindowCtrlButton("fold", self)
         self.btn_close = WindowCtrlButton("close", self)
-        for b, tip in ((self.btn_help, "Légende & raccourcis"), (self.btn_compact, "Mode minimal (combat)"),
-                       (self.btn_min, "Replier"), (self.btn_close, "Quitter")):
+        for b, tip in ((self.btn_help, i18n.t("tip_help")), (self.btn_compact, i18n.t("tip_compact")),
+                       (self.btn_min, i18n.t("tip_fold")), (self.btn_close, i18n.t("tip_close"))):
             b.setToolTip(tip)
             head.addWidget(b)
         lay.addLayout(head)
@@ -1717,8 +1770,15 @@ class Panel(QWidget):
         ol.addLayout(row)
         row = QHBoxLayout()
         self.screen_box = QComboBox()
-        row.addWidget(QLabel("Écran"))
+        self.lbl_screen = QLabel(i18n.t("lbl_screen"))
+        row.addWidget(self.lbl_screen)
         row.addWidget(self.screen_box, 1)
+        self.lbl_lang = QLabel(i18n.t("lbl_lang"))
+        self.lang_box = QComboBox()
+        self.lang_box.addItem("Français", "fr")
+        self.lang_box.addItem("English", "en")
+        row.addWidget(self.lbl_lang)
+        row.addWidget(self.lang_box)
         ol.addLayout(row)
         row = QHBoxLayout()
         self.btn_hotkeys = QPushButton("Raccourcis…")
@@ -1790,8 +1850,43 @@ class Panel(QWidget):
     def toggle_opts(self):
         vis = not self.opts_box.isVisible()
         self.opts_box.setVisible(vis)
-        self.btn_opts.setText("Options ▾" if vis else "Options ▸")
+        self.btn_opts.setText(i18n.t("btn_opts_open") if vis else i18n.t("btn_opts_closed"))
         self.fit_height()
+
+    def apply_lang(self):
+        self.btn_lang.setText(i18n.get_lang().upper())
+        self.btn_lang.setToolTip(i18n.t("tip_lang"))
+        self.btn_help.setToolTip(i18n.t("tip_help"))
+        self.btn_compact.setToolTip(i18n.t("tip_full", key="F11") if self._compact else i18n.t("tip_compact"))
+        self.btn_min.setToolTip(i18n.t("tip_fold") if self.scroll.isVisible() else i18n.t("tip_unfold"))
+        self.btn_close.setToolTip(i18n.t("tip_close"))
+        self.btn_solve.setText(i18n.t("btn_solve"))
+        self.btn_more.setText(i18n.t("btn_more"))
+        self.btn_reset.setText(i18n.t("btn_reset"))
+        self.btn_calib.setText(i18n.t("btn_calib"))
+        self.btn_opts.setText(i18n.t("btn_opts_open") if self.opts_box.isVisible() else i18n.t("btn_opts_closed"))
+        self.cb_follow.setText(i18n.t("cb_follow"))
+        self.cb_verify.setText(i18n.t("cb_verify"))
+        self.cb_sound.setText(i18n.t("cb_sound"))
+        self.cb_focus.setText(i18n.t("cb_focus"))
+        self.mode_box.setItemText(0, i18n.t("mode_simple"))
+        self.mode_box.setItemText(1, i18n.t("mode_detail"))
+        self.cb_why.setText(i18n.t("cb_why"))
+        self.cb_why.setToolTip(i18n.t("tip_why"))
+        self.btn_place.setText(i18n.t("btn_place"))
+        self.lbl_screen.setText(i18n.t("lbl_screen"))
+        self.lbl_lang.setText(i18n.t("lbl_lang"))
+        self.btn_hotkeys.setText(i18n.t("btn_hotkeys"))
+        self.btn_clear_calib.setText(i18n.t("btn_clear_calib"))
+        self.btn_conf_dir.setText(i18n.t("btn_conf_dir"))
+        self.lang_box.blockSignals(True)
+        idx = self.lang_box.findData(i18n.get_lang())
+        if idx >= 0:
+            self.lang_box.setCurrentIndex(idx)
+        self.lang_box.blockSignals(False)
+        for i, cls in enumerate(FIGHTS):
+            self.fight_box.setItemText(i, i18n.fight_meta(cls.key, "title", cls.title))
+        self.guide_card._apply(self.guide_card.expanded)
 
     def fit_height(self):
         if self._compact or not self.scroll.isVisible():
@@ -1821,9 +1916,10 @@ class Panel(QWidget):
         self.sigil.update()
         self.crest_bar.set_fight(f.key)
         self.cartouche.set_fight(f.key)
-        self.help_lbl.setText(f.help)
-        self.guide_card.set_steps(f.help)
-        self.btn_primary.setText(f.primary_label)
+        help_txt = i18n.fight_meta(f.key, "help", f.help)
+        self.help_lbl.setText(help_txt)
+        self.guide_card.set_steps(help_txt)
+        self.btn_primary.setText(i18n.fight_meta(f.key, "primary", f.primary_label))
         self.btn_verify.setVisible(f.can_verify)
         self.cb_verify.setVisible(f.can_verify)
         self.btn_calib.setVisible(f.has_map)
@@ -1905,6 +2001,7 @@ class Controller(QObject):
         super().__init__()
         self.app = app
         self.conf = load_conf()
+        i18n.set_lang(self.conf.get("lang", "fr"))
         self.screens = QGuiApplication.screens()
         self.screen_idx = min(max(0, self.conf["screen"]), len(self.screens) - 1)
         self.migrate_geo()
@@ -1933,6 +2030,7 @@ class Controller(QObject):
         else:
             self.panel.resize(492, 580)
             self.panel.fit_height()
+        self.panel.apply_lang()
         self.update_hotkey_labels()
         self.panel.show()
         self.hotkeys = self.mouse = None
@@ -1960,6 +2058,9 @@ class Controller(QObject):
         p.btn_more.clicked.connect(lambda: self.guard(self.recalc, True))
         p.btn_reset.clicked.connect(lambda: self.guard(self.restart))
         p.btn_close.clicked.connect(self.quit)
+        p.btn_lang.clicked.connect(lambda: self.guard(self.toggle_lang))
+        p.lang_box.currentIndexChanged.connect(lambda i: self.guard(self.set_lang, p.lang_box.itemData(i)))
+        p.guide_card.btn_tut.clicked.connect(lambda: self.guard(self.show_tutorial))
         p.btn_help.clicked.connect(lambda: self.guard(self.show_legend))
         p.btn_compact.clicked.connect(lambda: self.guard(p.set_compact, not p._compact))
         p.btn_min.clicked.connect(lambda: self.guard(self.toggle_fold))
@@ -2094,8 +2195,9 @@ class Controller(QObject):
         return THEMES.get(self.fight.key if self.fight else "rainikrone", THEMES["rainikrone"])
 
     def say(self, msg):
-        self.panel.status.setText(msg)
-        self.panel.status.setVisible(bool(msg))
+        txt = i18n.tr_text(msg) if msg else ""
+        self.panel.status.setText(txt)
+        self.panel.status.setVisible(bool(txt))
 
     def quit(self):
         if self._quit:
@@ -2415,19 +2517,43 @@ class Controller(QObject):
         hk = self.conf.get("hotkeys", DEFAULT_CONF["hotkeys"])
         k = lambda name: fmt_key(hk.get(name, DEFAULT_CONF["hotkeys"][name]))
         p = self.panel
-        p.btn_prev.setText(f"◀  {k('prev')}")
-        p.btn_next.setText(f"Fait  {k('next')} ▶")
-        p.btn_verify.setText(f"Vérifier  {k('verify')}")
-        p.hotkey_hint.setText(f"{k('read')} Lire · {k('next')} Suiv · {k('toggle')} Cacher · {k('edit')} Corriger")
-        p.keycaps.set_items([(k("read"), "Lire"), (k("next"), "Suiv"), (k("toggle"), "Cacher"),
-                             (k("edit"), "Corriger"), (k("compact"), "Mini")])
+        p.btn_prev.setText(i18n.t("btn_prev", k=k("prev")))
+        p.btn_next.setText(i18n.t("btn_next", k=k("next")))
+        p.btn_verify.setText(i18n.t("btn_verify", k=k("verify")))
+        p.hotkey_hint.setText(
+            f"{k('read')} {i18n.t('kc_read')} · {k('next')} {i18n.t('kc_next')} · "
+            f"{k('toggle')} {i18n.t('kc_toggle')} · {k('edit')} {i18n.t('kc_edit')}")
+        p.keycaps.set_items([(k("read"), i18n.t("kc_read")), (k("next"), i18n.t("kc_next")),
+                             (k("toggle"), i18n.t("kc_toggle")), (k("edit"), i18n.t("kc_edit")),
+                             (k("compact"), i18n.t("kc_compact"))])
         if self.fight is not None:
             if self.must_calib():
-                p.btn_primary.setText("1. Calibrer la carte (2 clics)")
+                p.btn_primary.setText("1. Calibrate board (2 clicks)" if i18n.get_lang() == "en"
+                                      else "1. Calibrer la carte (2 clics)")
             else:
-                lbl = self.fight.primary_label.replace("(F6)", f"({k('read')})")
+                lbl = i18n.fight_meta(self.fight.key, "primary", self.fight.primary_label)
+                lbl = lbl.replace("(F6)", f"({k('read')})")
                 p.btn_primary.setText(lbl)
             p.btn_primary.update()
+
+    def toggle_lang(self):
+        self.set_lang("en" if i18n.get_lang() == "fr" else "fr")
+
+    def set_lang(self, lang):
+        lang = i18n.set_lang(lang)
+        self.set_conf("lang", lang)
+        self.panel.apply_lang()
+        if self.fight is not None:
+            self.panel.set_fight(self.fight)
+        self.refresh()
+        QTimer.singleShot(0, lambda: self.panel.fit_height() if not self.conf.get("panel_size") else None)
+
+    def show_tutorial(self):
+        if self.fight is None:
+            return
+        dlg = TutorialDialog(self.fight.key, self.panel)
+        QTimer.singleShot(0, lambda: (dlg.raise_(), dlg.activateWindow()))
+        dlg.exec()
 
     def show_legend(self):
         dlg = LegendDialog(self.conf.get("hotkeys", {}), self.panel)
@@ -2463,8 +2589,10 @@ class Controller(QObject):
     def refresh(self):
         p, st = self.panel, self.current_step()
         if st is not None:
-            pre = "Passez votre tour, puis : " if st.end_turn_before and not self.turn_ack else ""
-            p.step_lbl.setText(f"{pre}{st.title}<br><span style='color:#f4ecdc;font-weight:400'>{st.text}</span>")
+            pre = i18n.t("hud_end_first") if st.end_turn_before and not self.turn_ack else ""
+            title = i18n.tr_text(st.title)
+            text = i18n.tr_text(st.text)
+            p.step_lbl.setText(f"{pre}{title}<br><span style='color:#f4ecdc;font-weight:400'>{text}</span>")
         elif self.solving is None and not self._edit_timer.isActive() and not p.step_lbl.text().startswith("Pas de"):
             p.step_lbl.setText("")
         p.step_card.setVisible(bool(p.step_lbl.text() or p.info_lbl.text()))

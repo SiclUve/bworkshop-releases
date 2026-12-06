@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QSpinBox
 
 from icons import ARROWS
 
+import i18n
 from .. import base
 from ..base import Mark, Step
 from . import detect, rules as J, solver as S
@@ -71,7 +72,8 @@ class Jardin(base.Fight):
     # -- saisie
     def build_controls(self, lay):
         row = QHBoxLayout()
-        for k, n, lo, hi in (("pv", "PV", 1, J.PV), ("pa", "PA", 0, J.PA), ("pm", "PM", 0, 4), ("cd", "Réciprocité dans", 0, 2)):
+        for k, n, lo, hi in (("pv", i18n.c("jardin_hp"), 1, J.PV), ("pa", i18n.c("jardin_ap"), 0, J.PA),
+                             ("pm", i18n.c("jardin_mp"), 0, 4), ("cd", i18n.c("jardin_cd"), 0, 2)):
             w = QSpinBox()
             w.setRange(lo, hi)
             w.valueChanged.connect(lambda v, k=k: self.set_val(k, v))
@@ -81,9 +83,9 @@ class Jardin(base.Fight):
         lay.addLayout(row)
         row = QHBoxLayout()
         self.mode, self.goal = QComboBox(), QComboBox()
-        self.mode.addItems(MODES)
-        self.mode.setToolTip("Ce que font un clic dans le petit plateau et F10")
-        for n, v in TARGETS:
+        self.mode.addItems(i18n.c("jardin_modes"))
+        self.mode.setToolTip(i18n.c("jardin_mode_tip"))
+        for n, v in i18n.c("jardin_targets"):
             self.goal.addItem(n, v)
         self.goal.currentIndexChanged.connect(lambda _i: self.ctl.guard(self.set_goal))
         row.addWidget(self.mode, 1)

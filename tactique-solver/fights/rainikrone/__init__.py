@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import QHBoxLayout, QLabel, QSpinBox
 
 from icons import ARROWS
 
+import i18n
 from .. import base
 from ..base import Mark, Step
 from . import detect, rules as R, solver
@@ -48,7 +49,7 @@ class Rainikrone(base.Fight):
         sp.setRange(1, 60)
         sp.setValue(self.pa)
         sp.valueChanged.connect(self.set_pa)
-        row.addWidget(QLabel("PA par tour"))
+        row.addWidget(QLabel(i18n.c("rk_pa_turn")))
         row.addWidget(sp)
         row.addStretch(1)
         lay.addLayout(row)

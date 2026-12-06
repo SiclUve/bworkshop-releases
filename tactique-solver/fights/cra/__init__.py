@@ -4,6 +4,7 @@ from dataclasses import replace
 
 from PyQt6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QSpinBox
 
+import i18n
 from .. import base
 from ..base import Mark, Step
 from . import rules as C, solver as S
@@ -61,7 +62,8 @@ class Cra(base.Fight):
     # -- saisie
     def build_controls(self, lay):
         row = QHBoxLayout()
-        for k, n, lo, hi in (("pv", "PV", 1, C.PV), ("pa", "PA", 0, C.PA), ("pm", "PM", 0, C.PM), ("reach", "Portée", 2, C.CAP)):
+        for k, n, lo, hi in (("pv", i18n.c("cra_hp"), 1, C.PV), ("pa", i18n.c("cra_ap"), 0, C.PA),
+                             ("pm", i18n.c("cra_mp"), 0, C.PM), ("reach", i18n.c("cra_reach"), 2, C.CAP)):
             w = QSpinBox()
             w.setRange(lo, hi)
             w.valueChanged.connect(lambda v, k=k: self.set_val(k, v))
@@ -69,18 +71,18 @@ class Cra(base.Fight):
             row.addWidget(QLabel(n))
             row.addWidget(w)
         b = QPushButton("⌫")
-        b.setToolTip("Revenir avant la dernière réponse ou correction")
+        b.setToolTip(i18n.c("cra_undo_tip"))
         b.clicked.connect(lambda: self.ctl.guard(self.undo))
         row.addWidget(b)
         lay.addLayout(row)
         row = QHBoxLayout()
         self.cb = QComboBox()
-        self.cb.addItem("pas lues", None)
+        self.cb.addItem(i18n.c("cra_not_read"), None)
         for t in sorted(C.ICONS):
             self.cb.addItem(t, C.ICONS[t])
-        self.cb.setToolTip("Les 4 chiffres romains au-dessus de la Malédiction, de gauche à droite : ils donnent ses 8 prochaines cases")
+        self.cb.setToolTip(i18n.c("cra_icons_tip"))
         self.cb.currentIndexChanged.connect(lambda _i: self.ctl.guard(self.set_icons))
-        row.addWidget(QLabel("Chiffres au-dessus d'elle"))
+        row.addWidget(QLabel(i18n.c("cra_icons_lbl")))
         row.addWidget(self.cb, 1)
         lay.addLayout(row)
         self.lbl = QLabel("")

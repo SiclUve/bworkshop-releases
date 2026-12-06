@@ -126,9 +126,55 @@ petit plateau : choisir une case pour corriger ses PV. « ⌫ » annule. Furye e
 | Furye | combats entiers simulés : 320/320 gagnés (5 façons de bouger des monstres, état du plateau connu exactement), moins de 1 s de calcul par tour | vidéo Dofus 3 (août 2025) : 14 images, 45 monstres sur 46 retrouvés, aucun en trop ; 6 de ces images n'ont pas servi au réglage. Agrandies à la taille d'un
 vrai écran, avec des clics de calibration imprécis : 3 à 4 % des monstres manqués (deux monstres collés surtout), 1 en trop sur 50 images. Positions lues : le type est faux 1 tour sur 20, un de nos esprits ou des PV 1 tour sur 13 à 16 (en simulation) |
 
+## Limites
+
+- Furye : sorts, PV et vagues tirés des données du jeu (version 3.7.14) et recoupés sur quatre vidéos ; confirmés sur
+  vidéo Dofus 3 (juin 2026) : l'ordre de jeu des monstres (ordre d'apparition après Furye) et les −40 PV que l'Osseuse
+  s'inflige en lançant Toxicité. **Les déplacements des
+  monstres restent supposés** (vers l'unité la plus proche, attaque s'ils l'atteignent). Combats simulés quand la supposition
+  est fausse : Verak ne bloque pas 63/64, Norie jamais visée 58/64, 1 PM de plus 60/64, PV des monstres x 1,5 33/64, tout à la fois 0/64. Contrôle donc les positions à chaque tour. Vagues vues en vidéo jusqu'au tour 25 (en partie après le 15), ensuite
+  d'après les données. Après le tour 31, la puissance des monstres est comptée +100 par tour. Le « % gagné » affiché est
+  calculé avec ces mêmes suppositions. Lecture d'écran testée sur deux vidéos Dofus 3 ; écarte la souris et les infobulles du plateau.
+
+- Invocation d'Osamodas : réponses rejouées depuis les données du jeu (version 3.7.14), 9 vues en vidéo. D'après
+  elles les ronds blancs sont toujours justes, mais un rond noir s'affiche ou manque parfois à tort (8 % des réponses, selon
+  la lecture la plus plausible) ; l'appli garde 3 lectures possibles et, si tout se contredit, ne croit plus que les blancs.
+
+- Malédiction de Crâ : règles et déplacements tirés des données du jeu (version 3.7.14), interprétés par nous,
+  confirmés sur deux vidéos (règles et placement ; les cycles sur une seule). Cycles de 8 : 4 colonnes d'une moitié dans un ordre tiré au sort, puis les 4 autres dans le même ordre. Si la
+  Malédiction fait autre chose, l'appli le signale et la suppose au hasard : 35 combats simulés gagnés sur 48 dans ce cas.
+  Elle ne bouge pas après une Flèche (vu en vidéo ; un guide dit le contraire) : si elle bouge, F10 sur sa case.
+
+- Wukin et Wukang : carte relevée sur deux vidéos Dofus 3 ; 3 cases de bord incertaines ont été laissées de côté.
+  Guide communautaire de 2021. Confirmé par les données du jeu (sorts 16902 et 16903) : le changement de couleur traverse
+  obstacles et souffles, et un souffle qui ne peut pas bouger change quand même. Supposé : la case du Reflet bloque
+  (mode « Reflet / obstacle » pour la corriger) ; les souffles ne bougent pas seuls. Non proposés : Latence (+3 PM pour
+  5 PV, inutile ici) et les deux Influences (+2 PV pour 5 PA, mais elles invoquent un nouveau souffle noir ou blanc
+  dont on ne sait pas s'il compte pour la victoire). La lecture d'écran
+  attend l'anneau orange des adversaires : si tes couleurs sont différentes, saisis les souffles à la main.
+
+- Ocre d'ambre : le guide communautaire date de 2023. Coûts d'après les données du jeu : 1 PA chacun ; Bouclier 3 PV (relance 4, lançable dès le tour 3), Prescience 2 PV,
+Perception 1 PV remboursé sur un Malter, Intuition 0 PV. 2 Malters de chaque type par îlot d'après un guide communautaire : abandonné dès qu'une réponse le
+  contredit. Place du Malter rouge aux tours 11, 12, 21 et 22 : le perchoir, d'après un guide communautaire (mode « Malter démoniaque »
+  pour corriger). 4 cases sont invisibles selon un guide et visibles selon le calcul : jamais notées vides d'office.
+- Bolgrot : les hachures rouges ne couvrent que les bonds voisins, et comprennent des cas seulement suspects.
+- Minogolem : depuis mai 2025 au moins (vidéos de mai 2025 et mars 2026), les états s'affichent au tour 2 et le premier se joue au
+  tour 3 : c'est ce que suit l'appli. Dans une vidéo de décembre 2024 tout arrivait un tour plus tôt : si les états sont déjà
+  affichés au tour 1, ne passe pas et joue tout de suite (les PV affichés seront alors trop bas de 1 ou 2).
+- Minogolem : « au mieux N tours » ne compte pas les murs à venir.
+- **Rien n'a été joué en vrai dans Dofus 3** : seulement des vidéos, des captures et des simulations.
+- « Optimisé » ne veut pas dire prouvé optimal : ce sont des recherches heuristiques.
+- Bolgrot : les situations seulement suspectes sont interdites par prudence. Les vagues simulées tombent au hasard.
+  Le coût de 1 PV en fin de tour à partir du tour 6 a été vu sur trois vidéos.
+- Grougalorasalar : Rejet recule de 3 cases en ligne et de 2 en diagonale (règle officielle de la MÀJ 2.32, vue aussi
+  dans une vidéo Dofus 3) ; Rejet et Attrait s'arrêtent devant un obstacle. Recharge maximale de 4 confirmée en vidéo
+  Dofus 3 (nov. 2026 : jauges de 4 cases au sol). Supposé : 2 piliers du même sort touchés = +2. La symétrie du motif, utilisée pour les cases cachées ou pâles, s'est vérifiée sur 3 motifs. Lance F6 sans sort
+  sélectionné : les cases de portée couvrent le motif. Des icônes d'interface peuvent passer pour des piliers.
+- Rainikrone : 20 PA par tour vus dans deux vidéos, 12 selon un guide ; d'où le réglage.
+
 ## Remarques
 
-Toutes les règles, moteurs C et solveurs Python de ce projet sont implémentés localement et recoupés avec les données du jeu (Dofus 3.7.14) ainsi que des captures et simulations.
+Toutes les règles, moteurs C et solveurs Python de ce projet sont implémentés localement et vérifiés sur Dofus 3.7.14 à partir de captures d'écran et de simulations, sans jamais toucher aux fichiers ni à la mémoire du jeu.
 Les captures de `tests/` servent uniquement aux tests locaux : **ne pas les redistribuer**.
 
 ## Développement

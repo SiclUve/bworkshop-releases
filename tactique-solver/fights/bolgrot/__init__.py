@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import QHBoxLayout, QLabel, QSpinBox
 
 from icons import ARROWS
 
+import i18n
 from .. import base
 from ..base import Mark, Step
 from . import detect, rules as B, solver
@@ -86,7 +87,9 @@ class Bolgrot(base.Fight):
 
     def build_controls(self, lay):
         row = QHBoxLayout()
-        for key, txt, lo, hi, val in (("turn", "Tour", 1, 60, 1), ("pv", "PV", 1, 999, B.PV_MAX), ("pa", "PA", 0, 10, 10)):
+        for key, txt, lo, hi, val in (("turn", i18n.c("bolgrot_turn"), 1, 60, self.vals["turn"]),
+                                      ("pv", i18n.c("bolgrot_hp"), 1, 999, self.vals["pv"]),
+                                      ("pa", i18n.c("bolgrot_ap"), 0, 10, self.vals["pa"])):
             sp = QSpinBox()
             sp.setRange(lo, hi)
             sp.setValue(val)

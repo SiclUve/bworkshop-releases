@@ -2,6 +2,7 @@
 les ronds et les saisit dans le panneau."""
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton
 
+import i18n
 from .. import base
 from ..base import Step
 from . import rules as V, solver as S
@@ -28,17 +29,18 @@ class Vulbis(base.Fight):
 
     # -- saisie
     def build_controls(self, lay):
+        self.btn_g, self.btn_n = [], [[], []]
         row = QHBoxLayout()
-        row.addWidget(QLabel("Essai"))
+        row.addWidget(QLabel(i18n.c("vulbis_try")))
         for i in range(4):
             b = QPushButton("-")
-            b.setToolTip("Si vous avez lancé un autre sort, cliquez pour le changer")
+            b.setToolTip(i18n.c("vulbis_spell_tip"))
             b.clicked.connect(lambda _=False, i=i: self.ctl.guard(self.turn_spell, i))
             b.setFixedHeight(28)
             self.btn_g.append(b)
             row.addWidget(b, 1)
         lay.addLayout(row)
-        for k, txt in enumerate(("○ Blancs (bien placés)", "● Noirs (mal placés)")):
+        for k, txt in enumerate((i18n.c("vulbis_white"), i18n.c("vulbis_black"))):
             row = QHBoxLayout()
             row.addWidget(QLabel(txt), 1)
             for n in range(5):
@@ -53,7 +55,7 @@ class Vulbis(base.Fight):
         self.lbl = QLabel("")
         row.addWidget(self.lbl, 1)
         b = QPushButton("⌫")
-        b.setToolTip("Effacer le dernier essai saisi")
+        b.setToolTip(i18n.c("vulbis_undo_tip"))
         b.clicked.connect(lambda: self.ctl.guard(self.undo))
         row.addWidget(b)
         lay.addLayout(row)

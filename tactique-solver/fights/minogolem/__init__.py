@@ -1,6 +1,7 @@
 """Minogolem séculaire : labyrinthe, états annoncés par blocs de 4 (on saisit les 2 premiers de chaque bloc)."""
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton
 
+import i18n
 from icons import ARROWS
 
 from .. import base
@@ -57,11 +58,11 @@ class Minogolem(base.Fight):
             b.clicked.connect(lambda _=False, k=s: self.add(k))
             row.addWidget(b)
         b = QPushButton("⌫")
-        b.setToolTip("Effacer le dernier état saisi")
+        b.setToolTip(i18n.c("mino_undo_tip"))
         b.clicked.connect(self.undo)
         row.addWidget(b)
         self.btn_start = QPushButton("")
-        self.btn_start.setToolTip("Basculer la case de départ (case la plus basse ou 1 case en haut-gauche)")
+        self.btn_start.setToolTip(i18n.c("mino_start_tip"))
         self.btn_start.clicked.connect(self.toggle_start)
         row.addWidget(self.btn_start)
         self._sync_start_btn()
@@ -73,7 +74,7 @@ class Minogolem(base.Fight):
 
     def _sync_start_btn(self):
         alt = self.start_pos == M.START_ALT
-        self.btn_start.setText("Départ : haut-gauche" if alt else "Départ : case basse")
+        self.btn_start.setText(i18n.c("mino_start_alt") if alt else i18n.c("mino_start_low"))
         self.btn_start.setEnabled(len(self.hist) == 1 and not self.states and not self.pending)
 
     def toggle_start(self):

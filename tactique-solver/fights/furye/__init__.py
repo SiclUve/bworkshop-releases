@@ -2,6 +2,7 @@
 cases fausses (F10) et l'appli retient, parmi des milliers de suites simulées, celle qui colle à ces corrections."""
 from PyQt6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QSpinBox
 
+import i18n
 from .. import base
 from ..base import Mark, Step
 from . import detect, rules as F
@@ -105,26 +106,26 @@ class Furye(base.Fight):
     # -- saisie
     def build_controls(self, lay):
         row1 = QHBoxLayout()
-        row1.addWidget(QLabel("F10 pose"))
+        row1.addWidget(QLabel(i18n.c("furye_f10")))
         self.brush = QComboBox()
-        self.brush.addItems(BRUSH)
-        self.brush.setToolTip("Auto : monstre en trop ou qui manque. Sinon, ce qu'il y a vraiment sur la case.")
+        self.brush.addItems(i18n.c("furye_brush"))
+        self.brush.setToolTip(i18n.c("furye_brush_tip"))
         row1.addWidget(self.brush, 1)
         b = QPushButton("⌫")
-        b.setToolTip("Annuler la dernière correction ou revenir au tour précédent")
+        b.setToolTip(i18n.c("furye_undo_tip"))
         b.clicked.connect(lambda: self.ctl.guard(self.undo))
         row1.addWidget(b)
         lay.addLayout(row1)
         row2 = QHBoxLayout()
-        row2.addWidget(QLabel("PA"))
+        row2.addWidget(QLabel(i18n.c("furye_ap")))
         self.pa = QSpinBox()
         self.pa.setRange(0, 30)
         self.pa.valueChanged.connect(lambda v: self.ctl.guard(self.set_pa, v))
         row2.addWidget(self.pa, 1)
-        row2.addWidget(QLabel("PV"))
+        row2.addWidget(QLabel(i18n.c("furye_hp")))
         self.hp = QSpinBox()
         self.hp.setRange(1, 500)
-        self.hp.setToolTip("PV de la dernière case désignée par F10")
+        self.hp.setToolTip(i18n.c("furye_hp_tip"))
         self.hp.valueChanged.connect(lambda v: self.ctl.guard(self.set_hp, v))
         row2.addWidget(self.hp, 1)
         lay.addLayout(row2)

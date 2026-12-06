@@ -1,6 +1,7 @@
 """Grougalorasalar : un plan par tour."""
 from PyQt6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QSpinBox
 
+import i18n
 from .. import base
 from ..base import Mark, Step
 from . import detect, rules as G
@@ -66,21 +67,21 @@ class Grougalorasalar(base.Fight):
             sp = QSpinBox()
             sp.setRange(0, G.MAX_CHARGE)
             sp.setValue(self.charges[s])
-            sp.setToolTip(f"Lancers restants de {G.NAME[s]}")
+            sp.setToolTip(i18n.c("groug_cast_tip", name=G.NAME[s]))
             sp.valueChanged.connect(lambda v, k=s: self.charges.__setitem__(k, v))
             self.spins[s] = sp
             row.addWidget(QLabel(f"<span style='color:{COL[s]}'>{G.NAME[s]}</span>"))
             row.addWidget(sp)
         lay.addLayout(row)
         row = QHBoxLayout()
-        row.addWidget(QLabel("PA"))
+        row.addWidget(QLabel(i18n.c("groug_ap")))
         sp = QSpinBox()
         sp.setRange(1, 20)
         sp.setValue(self.pa)
         sp.valueChanged.connect(lambda v: setattr(self, "pa", v))
         row.addWidget(sp)
         self.mode = QComboBox()
-        self.mode.addItems(MODES)
+        self.mode.addItems(i18n.c("groug_modes"))
         row.addWidget(self.mode, 1)
         lay.addLayout(row)
 
