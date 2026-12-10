@@ -1,0 +1,97 @@
+:root {
+  --bg: #12161a;
+  --panel: rgba(20, 25, 30, 0.92);
+  --line: rgba(255, 255, 255, 0.09);
+  --text: #e8e4d8;
+  --muted: #9a9688;
+  --accent: #d9b45a;
+  --radius: 8px;
+  font: 13px/1.4 "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
+canvas { display: block; width: 100vw; height: 100vh; cursor: grab; }
+canvas.dragging { cursor: grabbing; }
+
+#panel {
+  position: fixed; top: 12px; left: 12px; bottom: 12px; width: 300px;
+  display: flex; flex-direction: column;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  backdrop-filter: blur(6px);
+  transition: transform .2s ease;
+}
+#panel.collapsed { transform: translateX(calc(-100% + 34px)); }
+#panel.collapsed #collapse { transform: rotate(180deg); }
+
+#panel header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--line);
+}
+h1 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: .02em; color: var(--accent); }
+
+#panel .body { flex: 1; overflow-y: auto; padding: 10px 14px; }
+#panel footer { padding: 8px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+#panel footer a { color: var(--muted); }
+
+button {
+  font: inherit; color: var(--text); background: rgba(255,255,255,.06);
+  border: 1px solid var(--line); border-radius: 6px; padding: 4px 9px; cursor: pointer;
+}
+button:hover { background: rgba(255,255,255,.12); }
+#collapse { width: 24px; padding: 2px 0; transition: transform .2s; }
+
+input[type="search"] {
+  width: 100%; font: inherit; color: var(--text); background: rgba(0,0,0,.3);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin-bottom: 10px;
+}
+select {
+  width: 100%; font: inherit; color: var(--text); background: rgba(0,0,0,.3);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin-bottom: 8px;
+}
+select option { background: #1b2026; }
+.res.absent { opacity: .4; }
+input[type="number"] {
+  width: 48px; font: inherit; color: var(--text); background: rgba(0,0,0,.3);
+  border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px;
+}
+
+.row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.row input[type="range"] { flex: 1; accent-color: var(--accent); }
+.row output { width: 28px; text-align: right; color: var(--muted); }
+.toggles { flex-direction: column; align-items: flex-start; gap: 4px; }
+.actions button { flex: 1; }
+
+.job { margin-top: 10px; }
+.job > label {
+  display: flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer;
+  padding: 4px 0; border-bottom: 1px solid var(--line);
+}
+.job .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.job .count { margin-left: auto; color: var(--muted); font-weight: 400; }
+.res {
+  display: grid; grid-template-columns: 18px 24px 1fr auto; align-items: center; gap: 6px;
+  padding: 2px 0 2px 4px; cursor: pointer;
+}
+.res img { width: 24px; height: 24px; object-fit: contain; }
+.res .lvl { color: var(--muted); font-size: 11px; }
+.res.hidden { display: none; }
+
+#coords {
+  position: fixed; right: 12px; bottom: 12px; padding: 4px 9px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  font-variant-numeric: tabular-nums; color: var(--muted);
+}
+
+#tip {
+  position: fixed; pointer-events: none; z-index: 5; min-width: 160px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 8px 10px; box-shadow: 0 6px 20px rgba(0,0,0,.4);
+}
+#tip h2 { margin: 0 0 6px; font-size: 12px; color: var(--accent); }
+#tip .item { display: flex; align-items: center; gap: 6px; }
+#tip .item img { width: 20px; height: 20px; }
+#tip .item b { margin-left: auto; padding-left: 10px; font-variant-numeric: tabular-nums; }
+#tip .hint { margin-top: 6px; color: var(--muted); font-size: 11px; }
+#tip .done { color: #8fbf7f; }

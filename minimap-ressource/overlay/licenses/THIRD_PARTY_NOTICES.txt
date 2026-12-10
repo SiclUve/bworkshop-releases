@@ -1,0 +1,37 @@
+Minimap Ressource — composants tiers / third-party components
+=============================================================
+
+Minimap Ressource (c) 2026 Bworkshop — code source sous licence MIT (voir LICENSE.txt).
+Outil communautaire non officiel, sans lien avec Ankama. Les images, icônes, noms et données
+du jeu Dofus restent la propriété d'Ankama.
+Minimap Ressource (c) 2026 Bworkshop — source code under the MIT License (see LICENSE.txt).
+Unofficial community tool, not affiliated with Ankama. Dofus game images, icons, names and
+data remain the property of Ankama.
+
+Application (Electron)
+----------------------
+- Electron — MIT License. Texte : LICENSE.electron.txt (dossier d'installation).
+- Chromium et ses composants — licences listées dans LICENSES.chromium.html
+  (dossier d'installation).
+
+Polices / fonts
+---------------
+- Lacquer — SIL Open Font License 1.1, Copyright 2019 The Lacquer Project Authors.
+- Nunito Sans — SIL Open Font License 1.1, Copyright 2016 The Nunito Sans Project Authors.
+  Texte complet : OFL-1.1.txt.
+
+Moteur d'analyse (resources/engine)
+-----------------------------------
+- Python 3.12 — Python Software Foundation License.
+- OpenCV (opencv-python-headless) — Apache License 2.0 (OpenCV), MIT (paquet Python).
+- NumPy — BSD 3-Clause License, avec des composants sous licences BSD/MIT.
+  Textes : engine/_internal/numpy-*.dist-info/licenses/.
+- OpenBLAS (fourni avec NumPy) — BSD 3-Clause License.
+- mss — MIT License.
+- dxcam — MIT License. Texte : engine/_internal/dxcam-*.dist-info/licenses/.
+- comtypes — MIT License. Texte : engine/_internal/comtypes-*.dist-info/licenses/.
+- PyInstaller (chargeur) — GPL 2.0 avec exception de distribution : le chargeur peut être
+  distribué avec des programmes sous toute licence.
+
+Les textes complets des licences MIT, BSD et Apache 2.0 sont aussi disponibles dans les
+dossiers des paquets correspondants.

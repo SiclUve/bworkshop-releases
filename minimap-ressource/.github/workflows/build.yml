@@ -1,0 +1,139 @@
+# Construit Minimap Ressource sur des machines GitHub : macOS (Apple Silicon et Intel) et Windows.
+# Onglet Actions > « Construire » > Run workflow. Les installeurs sont déposés dans la release privée
+# « builds-<version> » de ce dépôt (pas d'artefacts : quota de stockage du compte).
+# Les données du jeu (bundle-data) ne sont pas dans le dépôt : elles sont lues dans la release
+# privée « data-<version> » de ce dépôt (bundle-data.zip, fait par tools/pack_data.py).
+name: Construire
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write          # dépose les installeurs dans la release privée « builds-<version> »
+
+env:
+  DATA_TAG: data-1.0.0
+  CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest       # Apple Silicon
+            arch: arm64
+          - runner: macos-15-intel     # Intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Données embarquées
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$DATA_TAG" -p bundle-data.zip
+          mkdir bundle-data && unzip -q bundle-data.zip -d bundle-data && rm bundle-data.zip
+          test -f bundle-data/resources.json
+
+      - name: Moteur d'analyse
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy opencv-python-headless mss pyinstaller pyobjc-framework-Quartz pyobjc-framework-Cocoa
+          cd tools && python -m PyInstaller engine.spec --noconfirm --distpath ../engine-dist/mac --workpath ../build-tmp
+
+      - name: Test du moteur
+        env:
+          MR_CACHE: ${{ github.workspace }}/bundle-data
+        run: cd tools && python ci_smoke.py ../engine-dist/mac/mr-engine/mr-engine 8
+
+      - name: Application
+        run: |
+          cd overlay
+          npm ci
+          npx electron-builder --mac dir --${{ matrix.arch }}
+
+      - name: Signature locale et .dmg
+        run: |
+          VERSION=$(node -p "require('./overlay/package.json').version")
+          APP=$(find dist -maxdepth 2 -name "Minimap Ressource.app" | head -1)
+          test -n "$APP"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          mkdir dmg_stage && cp -R "$APP" dmg_stage/ && ln -s /Applications dmg_stage/Applications
+          [ "${{ matrix.arch }}" = "arm64" ] && SUFFIX=arm64 || SUFFIX=x86_64
+          mkdir -p release
+          hdiutil create -volname "Minimap Ressource" -srcfolder dmg_stage -ov -format UDZO \
+            "release/MinimapRessource-$VERSION-mac-$SUFFIX.dmg"
+          shasum -a 256 release/*.dmg
+
+      - name: Dépôt dans la release privée
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./overlay/package.json').version")
+          gh release upload "builds-$VERSION" release/*.dmg --clobber
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Données embarquées
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download $env:DATA_TAG -p bundle-data.zip
+          Expand-Archive bundle-data.zip -DestinationPath bundle-data
+          Remove-Item bundle-data.zip
+          if (-not (Test-Path bundle-data/resources.json)) { throw "données manquantes" }
+
+      - name: Moteur d'analyse
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy opencv-python-headless mss dxcam comtypes pyinstaller
+          cd tools; python -m PyInstaller engine.spec --noconfirm --distpath ../engine-dist/win --workpath ../build-tmp
+
+      - name: Test du moteur
+        shell: pwsh
+        env:
+          MR_CACHE: ${{ github.workspace }}/bundle-data
+          PYTHONIOENCODING: utf-8
+        run: cd tools; python ci_smoke.py ../engine-dist/win/mr-engine/mr-engine.exe 8
+
+      - name: Installeur
+        shell: pwsh
+        run: |
+          cd overlay
+          npm ci
+          npx electron-builder --win
+          Get-FileHash ../dist/*.exe -Algorithm SHA256
+
+      - name: Dépôt dans la release privée
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = node -p "require('./overlay/package.json').version"
+          $exe = Get-ChildItem dist/*.exe | Select-Object -First 1
+          Copy-Item $exe.FullName "dist/ci-$($exe.Name)"
+          gh release upload "builds-$v" "dist/ci-$($exe.Name)" --clobber

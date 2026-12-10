@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minimap Ressource</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="map"></canvas>
+
+  <aside id="panel">
+    <header>
+      <h1>Minimap Ressource</h1>
+      <button id="collapse" title="Replier le panneau" aria-label="Replier le panneau">‹</button>
+    </header>
+
+    <div class="body">
+      <select id="world" aria-label="Monde"></select>
+      <input id="search" type="search" placeholder="Chercher une ressource…" autocomplete="off">
+
+      <div class="row">
+        <label for="lvlMax">Niveau max</label>
+        <input id="lvlMax" type="range" min="1" max="200" value="200">
+        <output id="lvlMaxOut">200</output>
+      </div>
+
+      <div class="row toggles">
+        <label><input id="hideHarvested" type="checkbox" checked> Masquer les récoltées</label>
+        <label>Repousse <input id="respawn" type="number" min="1" max="240" value="20"> min</label>
+      </div>
+
+      <div class="row actions">
+        <button id="all">Tout</button>
+        <button id="none">Rien</button>
+        <button id="resetHarvest">Oublier les récoltes</button>
+      </div>
+
+      <div id="jobs"></div>
+    </div>
+
+    <footer>
+      Carte et icônes : lues dans l'installation locale de Dofus, jamais distribuées.
+    </footer>
+  </aside>
+
+  <div id="coords"></div>
+  <div id="tip" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

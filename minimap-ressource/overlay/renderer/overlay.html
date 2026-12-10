@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; font-src 'self' file:; style-src 'self' 'unsafe-inline'">
+  <title>Minimap Ressource — overlay</title>
+  <style>
+    /* même DA que les réglages : note de parchemin, encre brune, équerres en fer */
+    @font-face { font-family: Nunito; font-weight: 200 900; src: url(assets/nunito.woff2) format("woff2"); }
+    :root { --paper: #eddcb4; --ink: #3b2a17; --ink-soft: #6e5737; --rule: #b39568; --red: #8a3b1d; --green: #3f5e14; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    .note {
+      position: fixed; pointer-events: none; white-space: nowrap; color: var(--ink);
+      font: 600 13px/1.35 Nunito, "Segoe UI", sans-serif;
+      background: var(--paper) radial-gradient(ellipse at 50% 35%, rgba(255,248,225,.65), rgba(160,115,60,.25) 95%);
+      border: 1px solid #8a6a3c; box-shadow: 0 5px 12px rgba(0,0,0,.45), inset 0 0 14px rgba(90,55,20,.25);
+    }
+    .note::before, .note::after {
+      content: ""; position: absolute; width: 15px; height: 15px; background-size: 100% 100%;
+    }
+    .note::before { left: -5px; top: -5px; background-image: url(assets/equerre.svg); }
+    .note::after { right: -5px; bottom: -5px; background-image: url(assets/equerre-br.svg); }
+    #tip { padding: 7px 11px 7px; min-width: 190px; }
+    #tip .pos { font-weight: 800; color: #5a2f12; border-bottom: 1px solid var(--rule); padding-bottom: 2px; margin-bottom: 4px; }
+    #tip .row { display: flex; align-items: center; gap: 7px; line-height: 22px; }
+    #tip img { width: 20px; height: 20px; }
+    #tip .lvl { color: var(--ink-soft); font-size: 12px; }
+    #tip .q { margin-left: auto; padding-left: 12px; font-weight: 800; color: var(--green); }
+    #tip .row.off { color: var(--ink-soft); }
+    #tip .row.off img { opacity: .5; }
+    #tip .q.wait { font-weight: 700; color: var(--red); font-style: normal; }
+    #tip .hint { color: var(--ink-soft); font-size: 12px; margin-top: 4px; }
+    #flash { padding: 2px 9px; font-weight: 800; }
+    #flash.go { animation: up .9s ease-out forwards; }
+    @keyframes up { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-14px); } }
+    #harvest { left: 50%; top: 12px; transform: translateX(-50%); padding: 6px 14px; font-weight: 700; }
+    #harvest::before { content: "✎ "; color: var(--red); }
+    body.harvest canvas { cursor: crosshair; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="tip" class="note" hidden></div>
+  <div id="flash" class="note" hidden></div>
+  <div id="harvest" class="note" hidden></div>
+  <script src="../i18n.js"></script>
+  <script src="overlay.js"></script>
+</body>
+</html>

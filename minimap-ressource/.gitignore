@@ -1,0 +1,13 @@
+# dépendances et sorties de build
+node_modules/
+dist/
+engine-dist/
+build-tmp/
+__pycache__/
+*.pyc
+
+# données extraites du jeu (embarquées dans l'installeur, pas dans le dépôt)
+bundle-data/
+
+# réglages locaux de l'éditeur / des outils
+.claude/

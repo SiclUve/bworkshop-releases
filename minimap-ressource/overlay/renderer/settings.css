@@ -1,0 +1,193 @@
+/* Direction « carnet de métier » : cadre en bois sombre, pages en parchemin, encre brune,
+   équerres en fer aux angles. Titre peint (Lacquer), tout le reste en Nunito pour la lecture. */
+@font-face { font-family: Lacquer; src: url(assets/lacquer.woff2) format("woff2"); }
+@font-face { font-family: Nunito; font-weight: 200 900; src: url(assets/nunito.woff2) format("woff2"); }
+
+:root {
+  --wood-dark: #2a1d10; --wood: #5a3b1d; --wood-hi: #7a5228;
+  --brass: #efbd67; --brass-hi: #f4cc83; --brass-ink: #251a0e;
+  --cream: #fff0d2; --moss: #d2e39a;
+  --paper: #eddcb4; --paper-2: #e3cd9e; --ink: #3b2a17; --ink-soft: #6e5737; --ink-faint: #9a8463;
+  --rule: #b39568; --red: #8a3b1d; --green: #3f5e14;
+  font: 14px/1.45 Nunito, "Segoe UI", sans-serif; color: var(--ink);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+footer, header { user-select: none; }
+body {
+  display: flex; flex-direction: column; background: var(--wood-dark); padding: 10px;
+  box-shadow: inset 0 0 0 3px var(--wood), inset 0 0 0 5px var(--wood-hi);
+}
+:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- en-tête (bois) */
+header { padding: 0 0 8px 6px; color: var(--cream); }
+/* barre de titre : toute la zone sert à déplacer la fenêtre, sauf les commandes */
+.titlebar { -webkit-app-region: drag; user-select: none; }
+.titlebar button, .titlebar label, .titlebar input { -webkit-app-region: no-drag; }
+.top { display: flex; align-items: center; gap: 9px; }
+.top h1 { flex: 1; min-width: 0; white-space: nowrap; font-size: 18px; overflow: hidden; }
+.logo { width: 32px; height: 32px; margin: 2px -3px 0 8px; filter: drop-shadow(0 2px 0 #120a04); }
+.winbtns { display: flex; margin: -10px -10px 0 2px; align-self: flex-start; }
+.winbtns button {
+  width: 40px; height: 32px; padding: 0; border: 0; background: none; color: #cbb894;
+  font: 10px "Segoe Fluent Icons", "Segoe MDL2 Assets", sans-serif;
+}
+.winbtns button:hover { background: rgba(255,240,210,.12); color: var(--cream); }
+.winbtns button.close:hover { background: #a3361f; color: #fff; }
+body.mac .winbtns { display: none; }
+body.mac header { padding-left: 72px; }   /* place des boutons rouge/jaune/vert de macOS */
+body.mac .logo { display: none; }
+h1 { margin: 0; font: 22px Lacquer, "Trebuchet MS", sans-serif; color: var(--brass); text-shadow: 0 2px 0 #120a04; letter-spacing: .01em; }
+.status { font-size: 13px; font-weight: 700; color: var(--brass-hi); margin-top: 2px; }
+.status.ok { color: var(--moss); }
+.status.warn { color: #f0b37a; }
+
+/* interrupteur principal : plaque de laiton */
+.switch { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch span {
+  font-weight: 800; font-size: 12px; letter-spacing: .03em; padding: 3px 10px;
+  background: #4a3a26; color: #cbb894; box-shadow: 0 2px 0 #120a04; border: 1px solid #6e5634;
+}
+.switch span::before { content: attr(data-off); }
+.switch input:checked + span { background: linear-gradient(#f4cc83, #d9a54d); color: var(--brass-ink); border-color: #a07a34; }
+.switch input:checked + span::before { content: attr(data-on); }
+
+/* ---------------------------------------------------------------- feuille (parchemin) */
+.sheet {
+  position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column;
+  background: var(--paper) radial-gradient(ellipse at 50% 35%, rgba(255,248,225,.6), rgba(160,115,60,.22) 90%);
+  box-shadow: inset 0 0 28px rgba(90,55,20,.35), 0 3px 0 #120a04;
+}
+/* équerres en fer aux quatre angles */
+/* équerres en fer clouées aux coins du cadre en bois (coins de la fenêtre) */
+.eq { position: fixed; width: 30px; height: 30px; z-index: 1; pointer-events: none; background-size: 100% 100%;
+      filter: drop-shadow(0 1px 0 rgba(0,0,0,.5)); }
+.eq.tl { left: 0; top: 0; background-image: url(assets/equerre.svg); }
+.eq.tr { right: 0; top: 0; background-image: url(assets/equerre-tr.svg); }
+.eq.bl { left: 0; bottom: 0; background-image: url(assets/equerre-bl.svg); }
+.eq.br { right: 0; bottom: 0; background-image: url(assets/equerre-br.svg); }
+.titlebar, .sheet, footer { position: relative; z-index: 2; }
+body.mac .eq.tl { display: none; }        /* coin occupé par les boutons de macOS */
+
+nav { display: flex; padding: 0 10px; border-bottom: 2px solid var(--rule); }
+nav button {
+  flex: 1; font: 700 14px Nunito, sans-serif; color: var(--ink-soft); background: none; border: 0;
+  padding: 9px 2px 7px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px;
+}
+nav button:hover { color: var(--ink); background: rgba(255,245,215,.35); }
+nav button.on { color: var(--ink); border-bottom-color: var(--red); background: rgba(255,245,215,.45); }
+
+main { flex: 1; overflow-y: auto; padding: 4px 16px 16px; }
+main::-webkit-scrollbar { width: 9px; }
+main::-webkit-scrollbar-thumb { background: rgba(110,80,40,.45); }
+.tab { padding-top: 10px; }
+.lead { margin: 2px 0 10px; font-weight: 600; }
+.muted { color: var(--ink-soft); font-weight: 400; }
+.hint { color: var(--ink-soft); font-size: 13px; margin: 6px 0 10px; }
+h2 {
+  margin: 18px 0 8px; font: 800 13px Nunito, sans-serif; letter-spacing: .07em; text-transform: uppercase;
+  color: #5a2f12; border-bottom: 1px solid var(--rule); padding-bottom: 3px;
+}
+.card h2:first-child { margin-top: 0; }
+kbd {
+  font: 700 12px Nunito, sans-serif; color: var(--ink); background: rgba(255,250,235,.7);
+  border: 1px solid var(--rule); border-bottom-width: 2px; padding: 0 5px; white-space: nowrap;
+}
+
+/* encadré : une feuille plus foncée épinglée */
+.card {
+  background: rgba(214,186,134,.35); border: 1px solid var(--rule); padding: 10px 12px; margin-bottom: 14px;
+  box-shadow: 0 2px 0 rgba(90,55,20,.25);
+}
+.steps { margin: 0; padding-left: 20px; }
+.steps li { margin: 3px 0; }
+
+/* ---------------------------------------------------------------- contrôles */
+button {
+  font: 700 13px Nunito, sans-serif; color: var(--ink); cursor: pointer;
+  background: rgba(255,248,228,.75); border: 1px solid var(--rule); border-bottom: 2px solid #8a6a3c; padding: 5px 11px;
+}
+button:hover { background: #fff6dc; }
+.danger { margin-top: 14px; color: var(--red); }
+
+input[type="search"], input[type="number"] {
+  font: 600 14px Nunito, sans-serif; color: var(--ink); background: rgba(255,250,232,.7);
+  border: 1px solid var(--rule); padding: 6px 10px;
+}
+input::placeholder { color: var(--ink-faint); }
+input[type="search"] { width: 100%; margin-bottom: 8px; }
+select {
+  font: 600 14px Nunito, sans-serif; color: var(--ink); background: rgba(255,250,232,.7);
+  border: 1px solid var(--rule); padding: 4px 8px; flex: 1;
+}
+.path { font-size: 12px; color: var(--ink-soft); word-break: break-all; margin: 4px 0; }
+input[type="number"] { width: 58px; padding: 2px 6px; text-align: right; }
+
+/* case à cocher tracée à l'encre */
+input[type="checkbox"] {
+  appearance: none; width: 17px; height: 17px; margin: 0; flex: none; cursor: pointer;
+  border: 2px solid var(--wood); background: rgba(255,250,232,.6); display: inline-grid; place-content: center;
+}
+input[type="checkbox"]::before { content: ""; width: 9px; height: 5px; border: solid var(--red); border-width: 0 0 3px 3px; transform: rotate(-45deg) translate(1px, -1px); opacity: 0; }
+input[type="checkbox"]:checked::before { opacity: 1; }
+input[type="checkbox"]:indeterminate::before { width: 8px; height: 0; border-width: 0 0 3px 0; transform: none; opacity: 1; }
+
+input[type="range"] { appearance: none; background: none; height: 18px; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: var(--rule); }
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 18px; margin-top: -7px;
+  background: linear-gradient(#f4cc83, #c9953f); border: 1px solid #7a5a24; box-shadow: 0 2px 0 rgba(60,35,10,.5);
+}
+
+.check { display: block; position: relative; padding-left: 27px; margin-bottom: 9px; cursor: pointer; font-weight: 600; }
+.check input { position: absolute; left: 0; top: 2px; }
+.row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.row label { width: 118px; flex: none; font-weight: 600; }
+.row input[type="range"] { flex: 1; }
+.row output { width: 42px; text-align: right; color: var(--ink-soft); font-weight: 700; }
+.actions button { flex: 1; }
+
+/* ---------------------------------------------------------------- ressources */
+.job { margin-top: 14px; position: relative; }
+.job > label {
+  display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 3px 0 4px;
+  font: 800 15px Nunito, sans-serif; color: #5a2f12; border-bottom: 2px solid #8a6a3c;
+}
+.job .dot { width: 10px; height: 10px; flex: none; transform: rotate(45deg); box-shadow: 0 0 0 1px rgba(60,35,10,.5); }
+.job .count { margin-left: auto; color: var(--ink-soft); font-weight: 700; font-size: 13px; }
+.job .only {
+  position: absolute; right: 30px; top: 3px; padding: 0 6px; font-size: 12px; font-weight: 700;
+  background: none; border: 0; color: var(--red); text-decoration: underline; text-underline-offset: 2px;
+}
+.job .only:hover { background: rgba(255,245,215,.6); }
+.res { display: grid; grid-template-columns: 17px 26px 1fr auto; align-items: center; gap: 8px; padding: 3px 0 3px 2px; cursor: pointer; font-weight: 600; }
+.res:hover { background: rgba(255,245,215,.45); }
+.res img { width: 26px; height: 26px; object-fit: contain; }
+.res .lvl { color: var(--ink-soft); font-size: 12px; font-weight: 600; }
+.res.hidden { display: none; }
+
+/* ---------------------------------------------------------------- récoltes */
+.delays { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; margin: 4px 0 8px; }
+.delay { display: flex; align-items: center; gap: 5px; font-weight: 600; min-width: 0; }
+.delay .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.delay input { width: 54px; flex: none; padding: 3px 4px; text-align: center; }
+.delay .dot { width: 9px; height: 9px; flex: none; transform: rotate(45deg); box-shadow: 0 0 0 1px rgba(60,35,10,.5); }
+.summary-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; font-weight: 600; }
+.summary-row .when { color: var(--ink-soft); font-weight: 600; }
+
+/* ---------------------------------------------------------------- raccourcis */
+.key { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 0; border-bottom: 1px dashed var(--rule); }
+.key .name { font-weight: 800; }
+.key .help { grid-column: 1 / -1; color: var(--ink-soft); font-size: 13px; }
+.key .err { grid-column: 1 / -1; color: var(--red); font-size: 13px; font-weight: 700; }
+.key .ctl { display: flex; gap: 4px; align-items: center; }
+.rec { min-width: 124px; text-align: center; }
+.rec.empty { color: var(--ink-faint); font-style: italic; font-weight: 600; }
+.rec.listening { border-color: var(--red); color: var(--red); background: #fff6dc; }
+.key .x { padding: 3px 8px; color: var(--ink-soft); }
+.key .x:hover { color: var(--red); }
+
+/* ---------------------------------------------------------------- pied (bois) */
+footer { padding: 8px 6px 2px; color: #bda986; font-size: 12px; }

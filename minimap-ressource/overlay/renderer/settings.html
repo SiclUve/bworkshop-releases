@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; font-src 'self' file:; style-src 'self' 'unsafe-inline'">
+  <title>Minimap Ressource</title>
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <!-- équerres en fer aux coins du cadre en bois -->
+  <i class="eq tl"></i><i class="eq tr"></i><i class="eq bl"></i><i class="eq br"></i>
+  <!-- barre de titre intégrée au cadre en bois : on la saisit pour déplacer la fenêtre -->
+  <header class="titlebar">
+    <div class="top">
+      <img class="logo" src="assets/logo.png" alt="">
+      <h1 data-i18n="app.title">Minimap Ressource</h1>
+      <label class="switch" data-i18n-title="switch.title"><input id="visible" type="checkbox"><span data-on="" data-off=""></span></label>
+      <div class="winbtns">
+        <button id="winMin" data-i18n-title="win.min" aria-label="—">&#xE921;</button>
+        <button id="winClose" class="close" data-i18n-title="win.close" aria-label="✕">&#xE8BB;</button>
+      </div>
+    </div>
+    <div id="status" class="status">…</div>
+  </header>
+
+  <div class="sheet">
+    <nav>
+      <button data-tab="res" class="on" data-i18n="tab.res"></button>
+      <button data-tab="harvest" data-i18n="tab.harvest"></button>
+      <button data-tab="keys" data-i18n="tab.keys"></button>
+      <button data-tab="display" data-i18n="tab.display"></button>
+    </nav>
+  <main>
+    <!-- Ressources : quoi afficher -->
+    <section class="tab" id="tab-res">
+      <p class="lead" data-i18n="res.lead"></p>
+      <input id="search" type="search" data-i18n-ph="res.search" autocomplete="off">
+      <div class="row"><label for="lvlMax" data-i18n="res.lvlMax"></label><input id="lvlMax" type="range" min="1" max="200"><output id="lvlMaxOut"></output></div>
+      <div class="row actions"><button id="all" data-i18n="res.all"></button><button id="none" data-i18n="res.none"></button></div>
+      <div id="jobs"></div>
+    </section>
+
+    <!-- Récoltes : suivi de ce qui a été coupé -->
+    <section class="tab" id="tab-harvest" hidden>
+      <div class="card">
+        <h2 data-i18n="harvest.howTitle"></h2>
+        <ol class="steps">
+          <li data-i18n="harvest.step1"></li>
+          <li id="step2"></li>
+          <li data-i18n="harvest.step3"></li>
+        </ol>
+        <p class="hint" data-i18n="harvest.howHint"></p>
+      </div>
+      <div id="summary" class="card"></div>
+      <label class="check"><input id="hideHarvested" type="checkbox"> <span data-i18n="harvest.hide"></span> <span class="muted" data-i18n="harvest.hideNote"></span></label>
+      <h2 data-i18n="harvest.delays"></h2>
+      <p class="hint" data-i18n="harvest.delaysHint"></p>
+      <div id="respawnJobs" class="delays"></div>
+      <button id="resetHarvest" class="danger" data-i18n="harvest.reset"></button>
+    </section>
+
+    <!-- Raccourcis clavier -->
+    <section class="tab" id="tab-keys" hidden>
+      <p class="lead" data-i18n="keys.lead"></p>
+      <p class="hint" data-i18n="keys.hint"></p>
+      <div id="keys"></div>
+      <button id="resetKeys" data-i18n="keys.reset"></button>
+    </section>
+
+    <!-- Affichage -->
+    <section class="tab" id="tab-display" hidden>
+      <label class="check"><input id="tooltip" type="checkbox"> <span data-i18n="disp.tooltip"></span> <span class="muted" data-i18n="disp.tooltipNote"></span></label>
+      <label class="check"><input id="bigMap" type="checkbox"> <span data-i18n="disp.bigMap"></span></label>
+      <label class="check"><input id="openOnStart" type="checkbox"> <span data-i18n="disp.openOnStart"></span></label>
+      <label class="check"><input id="autoStart" type="checkbox"> <span data-i18n="disp.autoStart"></span></label>
+      <div class="row"><label for="opacity" data-i18n="disp.opacity"></label><input id="opacity" type="range" min="0.3" max="1" step="0.05"><output id="opacityOut"></output></div>
+      <div class="row"><label for="markerScale" data-i18n="disp.size"></label><input id="markerScale" type="range" min="0.6" max="1.8" step="0.1"><output id="markerScaleOut"></output></div>
+      <div class="row"><label for="lang" data-i18n="disp.lang"></label>
+        <select id="lang"><option value="auto" data-i18n="lang.auto"></option><option value="fr" data-i18n="lang.fr"></option><option value="en" data-i18n="lang.en"></option></select></div>
+      <p class="hint" data-i18n="disp.closeHint"></p>
+    </section>
+  </main>
+  </div>
+
+  <script src="../i18n.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

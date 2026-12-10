@@ -1,0 +1,70 @@
+{
+  "name": "minimap-ressource",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Overlay des ressources récoltables sur la minimap de Dofus 3",
+  "author": "Bworkshop",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "app.minimap-ressource",
+    "productName": "Minimap Ressource",
+    "copyright": "© 2026 Bworkshop",
+    "directories": { "output": "../dist", "buildResources": "build" },
+    "files": [
+      "main.js", "preload.js", "i18n.js", "icon.png", "icon@2x.png",
+      "renderer/**", "build/icon.png", "build/icon.ico", "package.json"
+    ],
+    "extraResources": [
+      { "from": "../bundle-data", "to": "gamedata" },
+      { "from": "../engine-dist/${os}/mr-engine", "to": "engine" },
+      { "from": "licenses", "to": "licenses" }
+    ],
+    "electronLanguages": ["fr", "en-US", "en-GB"],
+    "asar": true,
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico",
+      "executableName": "MinimapRessource"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerLanguages": ["fr_FR", "en_US"],
+      "multiLanguageInstaller": true,
+      "displayLanguageSelector": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "shortcutName": "Minimap Ressource",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "MinimapRessource-${version}-Setup.${ext}"
+    },
+    "mac": {
+      "target": ["dmg"],
+      "category": "public.app-category.games",
+      "icon": "build/icon.png",
+      "extendInfo": {
+        "LSUIElement": true,
+        "NSScreenCaptureUsageDescription": "Minimap Ressource lit l'écran pour repérer la minimap de Dofus. / Minimap Ressource reads the screen to find the Dofus minimap."
+      }
+    },
+    "dmg": {
+      "title": "Minimap Ressource",
+      "artifactName": "MinimapRessource-${version}-${arch}.${ext}"
+    }
+  }
+}
