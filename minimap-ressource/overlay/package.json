@@ -20,20 +20,50 @@
     "appId": "app.minimap-ressource",
     "productName": "Minimap Ressource",
     "copyright": "© 2026 Bworkshop",
-    "directories": { "output": "../dist", "buildResources": "build" },
+    "directories": {
+      "output": "../dist",
+      "buildResources": "build"
+    },
     "files": [
-      "main.js", "preload.js", "i18n.js", "icon.png", "icon@2x.png",
-      "renderer/**", "build/icon.png", "build/icon.ico", "package.json"
+      "main.js",
+      "preload.js",
+      "i18n.js",
+      "icon.png",
+      "icon@2x.png",
+      "renderer/**",
+      "build/icon.png",
+      "build/icon.ico",
+      "package.json"
     ],
     "extraResources": [
-      { "from": "../bundle-data", "to": "gamedata" },
-      { "from": "../engine-dist/${os}/mr-engine", "to": "engine" },
-      { "from": "licenses", "to": "licenses" }
+      {
+        "from": "../bundle-data",
+        "to": "gamedata"
+      },
+      {
+        "from": "../engine-dist/${os}/mr-engine",
+        "to": "engine"
+      },
+      {
+        "from": "licenses",
+        "to": "licenses"
+      }
     ],
-    "electronLanguages": ["fr", "en-US", "en-GB"],
+    "electronLanguages": [
+      "fr",
+      "en-US",
+      "en-GB"
+    ],
     "asar": true,
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.ico",
       "executableName": "MinimapRessource"
     },
@@ -41,7 +71,10 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "installerLanguages": ["fr_FR", "en_US"],
+      "installerLanguages": [
+        "fr_FR",
+        "en_US"
+      ],
       "multiLanguageInstaller": true,
       "displayLanguageSelector": true,
       "installerIcon": "build/icon.ico",
@@ -51,10 +84,14 @@
       "createStartMenuShortcut": true,
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "MinimapRessource-${version}-Setup.${ext}"
+      "artifactName": "MinimapRessource-${version}-Setup.${ext}",
+      "uninstallDisplayName": "${productName}",
+      "include": "build/installer.nsh"
     },
     "mac": {
-      "target": ["dmg"],
+      "target": [
+        "dmg"
+      ],
       "category": "public.app-category.games",
       "icon": "build/icon.png",
       "extendInfo": {

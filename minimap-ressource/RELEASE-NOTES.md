@@ -6,7 +6,7 @@ Première version publique.
 
 | Fichier | Taille | SHA-256 |
 |---|---|---|
-| `MinimapRessource-1.0.0-Setup.exe` (Windows 10/11, 64 bits) | 245 Mo (257 189 993 octets) | `14aaa1cce45774b49e4889e8d25338a51f5146b62dc8dfe317f58a90848e9574` |
+| `MinimapRessource-1.0.0-Setup.exe` (Windows 10/11, 64 bits) | 245 Mo (257 189 864 octets) | `838bf9597c6abb9a96c5ac5e484ea77cadfdaf33f876f08565272732ece45ce9` |
 
 macOS : pas encore disponible (à construire et tester sur un Mac).
 

@@ -6,7 +6,7 @@
   obligatoires des polices (`overlay/licenses/OFL-1.1.txt`).
 - Syntaxe vérifiée : tous les fichiers JavaScript et Python.
 - Contenu du paquet : uniquement l'application, le moteur, les données, les licences.
-- Installeur final (SHA-256 `14aaa1cc…9574`) : installation silencieuse, lancement depuis le
+- Installeur final (SHA-256 `838bf959…5ce9`, inscription lue par le launcher vérifiée) : installation silencieuse, lancement depuis le
   dossier installé (minimap reconnue sur la capture de test), raccourcis bureau et menu
   Démarrer créés, désinstallation complète.
 - Non vérifié : l'écran de choix de langue de l'installeur, SmartScreen sur une autre machine,
