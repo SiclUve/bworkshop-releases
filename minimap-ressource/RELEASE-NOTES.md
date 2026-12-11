@@ -16,7 +16,7 @@ macOS : pas encore disponible (à construire et tester sur un Mac).
   déplacements, son zoom et sa taille. Fonctionne aussi sur la grande carte du monde.
 - 16 mondes reconnus, dont Incarnam, le Souterrain d'Astrub, Sufokia et Wukin et Wukang.
 - Filtres par métier, par ressource et par niveau.
-- Marquage des maps récoltées (Ctrl+Alt+X sur la map survolée), avec un délai de repousse
+- Marquage des maps récoltées (celle sous la souris), avec un délai de repousse
   réglable par métier et un compte à rebours dans l'infobulle.
 - Raccourcis modifiables, interface en français et en anglais, lancement avec l'ordinateur.
 - Tout est inclus : aucune connexion à Internet, aucun compte, aucune préparation.
@@ -27,7 +27,7 @@ macOS : pas encore disponible (à construire et tester sur un Mac).
   size. Also works on the large world map.
 - 16 worlds recognised, including Incarnam, Astrub Underground, Sufokia and Wukin & Wukang.
 - Filters by profession, resource and level.
-- Mark harvested maps (Ctrl+Alt+X on the hovered map), with a per-profession respawn delay
+- Mark harvested maps (the one under the mouse), with a per-profession respawn delay
   and a countdown in the tooltip.
 - Custom shortcuts, French and English interface, start with Windows.
 - Everything is included: no Internet connection, no account, no setup.

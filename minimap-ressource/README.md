@@ -22,11 +22,8 @@ l'installation. Dofus doit être en mode fenêtré ou plein écran fenêtré.
 
 - Icône près de l'horloge (barre des menus sur macOS) : clic pour les réglages, clic droit pour
   le menu.
-- Raccourcis par défaut (modifiables dans l'onglet Raccourcis) :
-  - `Ctrl+Alt+X` : marquer / démarquer la map sous la souris comme récoltée ;
-  - `Ctrl+Alt+M` : afficher / masquer l'overlay ;
-  - `Ctrl+Alt+R` : mode clic (chaque clic sur une map la marque).
-  Sur macOS, `⌘` remplace `Ctrl`.
+- Raccourcis clavier pour marquer une map récoltée, afficher ou masquer l'overlay et passer
+  en mode clic : à régler dans l'onglet Raccourcis.
 - Le délai de repousse se règle par métier : le jeu ne le donne pas, c'est une estimation.
 
 ## Développement
@@ -122,4 +119,3 @@ licence SIL OFL 1.1 ; composants tiers : `overlay/licenses/THIRD_PARTY_NOTICES.t
 - `tools/detector.py` : reconnaissance et suivi de la minimap ; `tools/osapi.py` : fenêtre,
   capture et souris selon le système.
 - `app/` : visionneuse de mise au point.
-- `PLAN.md` : avancement.
