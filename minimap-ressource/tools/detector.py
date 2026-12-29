@@ -30,6 +30,7 @@ import cv2
 import numpy as np
 
 import gamedata as g
+import harvest
 import osapi
 
 FEAT_DIR = os.path.join(g.CACHE, "features")
@@ -616,6 +617,16 @@ def serve(interval):
     det = Detector(load_worlds())
     grabber = Grabber()
     follower = DragFollower()
+    # détection automatique des récoltes (infobulles) : nécessite les données du cache,
+    # sinon la fonctionnalité est simplement désactivée
+    try:
+        _proj, _maps, _names = harvest.load_data()
+        watcher = harvest.HarvestWatcher(_proj, _maps, _names) if _proj and _maps else None
+        if watcher is None:
+            harvest._log("watcher désactivé : données du cache illisibles")
+    except Exception as e:
+        watcher = None
+        harvest._log("watcher désactivé : %r" % (e,))
     # dernière position connue : au démarrage, on cherche d'abord là (~0,2 s au lieu de 2-3 s)
     # dossier modifiable (les données embarquées sont en lecture seule)
     state_file = os.path.join(os.environ.get("MR_STATE") or g.CACHE, "last_state.json")
@@ -637,6 +648,8 @@ def serve(interval):
 
     det.last = load_state()
     saved_at = 0.0
+    tip_at = 0.0
+    prev_down, click_at, click_pos, click_perf = False, 0.0, None, 0.0
     print(json.dumps({"ok": False, "reason": "ready", "worlds": sorted(det.worlds)}), flush=True)
     win, win_at, frame, frame_at, drag_sent, frame_win = None, 0.0, None, 0.0, None, None
 
@@ -682,6 +695,36 @@ def serve(interval):
             out = det.step(frame)
             out["window"] = [x, y, w, h]
             out["focused"] = focused
+            # position curseur + bouton gauche (lecture passive) à chaque image : un clic est
+            # bref alors que l'observation d'infobulle est plus lente — on mémorise son
+            # horodatage et sa position (repère image, comme le curseur passé à observe)
+            cx, cy, down = follower.cursor()
+            if down and not prev_down:
+                click_at = time.time() * 1000
+                click_pos = (cx - x * follower.scale, cy - y * follower.scale)
+                click_perf = now
+            prev_down = down
+            # récoltes automatiques : infobulle de ressource près du curseur (~2,5 fois/s) ;
+            # l'horodatage du dernier clic est transmis à chaque observation : le clic est
+            # bref et fait souvent disparaître l'infobulle avant l'observation suivante.
+            # Juste après un clic, rafale (~8 fois/s pendant 1,5 s) : une récolte cliquée
+            # directement n'affiche l'infobulle que très brièvement.
+            tip_gap = 0.12 if click_perf and now - click_perf < 1.5 else 0.4
+            if watcher and follower.drag is None and out.get("ok") and focused and now - tip_at > tip_gap:
+                tip_at = now
+                ev = watcher.observe(frame, (cx - x * follower.scale, cy - y * follower.scale), out,
+                                     click_ms=click_at or None, click_pos=click_pos)
+                if ev:
+                    print(json.dumps(ev), flush=True)
+            # changement de map : ressources laissées sans récolte -> considérées déjà récoltées
+            # (appelé même sans verrouillage : l'écran de chargement ne doit pas casser le suivi)
+            # Pendant un drag, la position est curseur (non fiable pour map_at) : on passe
+            # ok=False pour accumuler lost_ms sans calculer de fausse cellule. Au lâcher,
+            # si la map a changé, lost_ms élevé confirme le changement plus vite.
+            if watcher and focused:
+                track_state = {**out, "ok": False} if follower.drag is not None else out
+                for ev in watcher.track_map(track_state):
+                    print(json.dumps(ev), flush=True)
             if out.get("ok") and out.get("tracking") != "pan" and now - saved_at > 5:
                 save_state(out)                      # position confirmée par un recalage complet
                 saved_at = now

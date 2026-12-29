@@ -46,13 +46,27 @@ const visible = id => {
 };
 // délai de repousse d'une ressource (min) : celui de son métier, sinon le délai par défaut
 const delayMin = id => settings.respawnJobs?.[resources[id]?.job] ?? settings.respawn;
-// ms restantes avant repousse de la ressource id sur la map key (0 = disponible)
+// harvested[key] = { resId: [ts...] } : une date par unité récoltée. cellState donne l'état
+// par ressource : unités en repousse, disponibles, et ms avant la plus proche repousse.
+function cellState(key, c) {
+  const v = harvested[key], now = Date.now(), out = {};
+  for (const [id, q] of Object.entries(c.res)) {
+    const end = delayMin(id) * 60000;
+    const arr = v && Array.isArray(v[id]) ? v[id] : [];
+    const rem = arr.map(t => t + end - now).filter(ms => ms > 0).sort((a, b) => a - b);
+    out[id] = { down: rem.length, avail: Math.max(0, q - rem.length), soonest: rem.length ? rem[0] : 0, rems: rem };
+  }
+  return out;
+}
+// ms avant la prochaine repousse de la ressource id sur la map key (0 = aucune unité en repousse)
 const remainingMs = (key, id) => {
-  const t = harvested[key];
-  return t ? Math.max(0, t + delayMin(id) * 60000 - Date.now()) : 0;
+  const v = harvested[key];
+  const arr = v && Array.isArray(v[id]) ? v[id] : [];
+  if (!arr.length) return 0;
+  const end = delayMin(id) * 60000, now = Date.now();
+  const rem = arr.map(t => t + end - now).filter(ms => ms > 0);
+  return rem.length ? Math.min(...rem) : 0;
 };
-// map entièrement en repousse (toutes ses ressources affichées)
-const harvestedNow = (key, list) => !!harvested[key] && list.every(([id]) => remainingMs(key, id) > 0);
 
 function draw() {
   dirty = false;
@@ -89,20 +103,21 @@ function draw() {
   const y1 = Math.ceil(((ry + rh - ty) / s - P.originY) / P.mapH) + 1;
   for (const c of cells.values()) {
     if (c.x < x0 || c.x > x1 || c.y < y0 || c.y > y1) continue;
-    let list = Object.entries(c.res).filter(([id]) => visible(id)).sort((a, b) => b[1] - a[1]);
-    if (!list.length) continue;
     const key = state.world + ":" + c.x + "," + c.y;
-    const done = harvestedNow(key, list);
-    if (done && settings.hideHarvested) continue;
-    // repousse partielle (métiers aux délais différents) : seules les ressources revenues
-    if (!done && harvested[key]) {
-      const back = list.filter(([id]) => remainingMs(key, id) === 0);
-      if (settings.hideHarvested) list = back;
-      else list = back.concat(list.filter(([id]) => remainingMs(key, id) > 0));
-    }
+    const st = cellState(key, c);
+    // [id, unités disponibles, entièrement en repousse] ; les ressources à terre sont masquées
+    // ou assombries selon le réglage, unité par unité
+    const list = Object.entries(c.res)
+      .filter(([id]) => visible(id))
+      .map(([id]) => [id, st[id].avail, st[id].avail === 0])
+      .filter(([, , down]) => !(down && settings.hideHarvested))
+      .sort((a, b) => b[1] - a[1]);
+    if (!list.length) continue;
     const sx = (P.originX + c.x * P.mapW) * s + tx;
     const sy = (P.originY + c.y * P.mapH) * s + ty;
-    ctx.globalAlpha = settings.opacity * (done ? 0.35 : 1);
+    // l'icône principale (la plus disponible) est assombrie si elle est à terre ; drawIcons
+    // gère ensuite l'alpha de chaque icône individuellement
+    ctx.globalAlpha = settings.opacity * (list[0][2] ? 0.35 : 1);
     const k = settings.markerScale;
     if (cw >= 38 * dpr) drawIcons(list, sx, sy, cw, ch, k);
     else if (cw >= 14 * dpr) drawOne(list[0], sx + cw / 2, sy + ch / 2, Math.min(22 * dpr * k, ch * 0.95));
@@ -117,11 +132,12 @@ function drawIcons(list, sx, sy, cw, ch, k) {
   const size = Math.min(cw / cols, ch / rows, 40 * devicePixelRatio * k) * 0.92;
   const gx = sx + (cw - cols * size) / 2, gy = sy + (ch - rows * size) / 2;
   for (let i = 0; i < n; i++) {
-    const [id, q] = list[i];
+    const [id, avail, down] = list[i];
     const x = gx + (i % cols) * size, y = gy + Math.floor(i / cols) * size;
+    ctx.globalAlpha = settings.opacity * (down ? 0.35 : 1);   // assombri unité par unité
     const im = icon(resources[id].iconId);
     if (im) drawImageHalo(im, x, y, size);
-    if (size >= 18 * devicePixelRatio) badge(String(q), x + size, y + size, Math.max(9 * devicePixelRatio, size * 0.3));
+    if (size >= 18 * devicePixelRatio && avail > 0) badge(String(avail), x + size, y + size, Math.max(9 * devicePixelRatio, size * 0.3));
   }
 }
 
@@ -236,17 +252,24 @@ function updateTip() {
     return;
   }
   // contenu rafraîchi au changement de map, de récolte, ou toutes les 15 s (compte à rebours)
-  const ver = tip.key + "|" + (harvested[tip.key] || 0) + "|" + Math.floor(Date.now() / 15000);
+  const ver = tip.key + "|" + JSON.stringify(harvested[tip.key] || 0) + "|" + Math.floor(Date.now() / 15000);
   if (!tipEl.hidden && tipEl.dataset.key === ver) return;
   const hit = cellAt(tip.x * devicePixelRatio, tip.y * devicePixelRatio);
   if (!hit) { tipEl.hidden = true; return; }
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   const left = ms => ms >= 60000 ? tr("min", { n: Math.ceil(ms / 60000) }) : tr("lessMin");
-  const rows = hit.list.slice(0, 8).map(([id, q]) => {
-    const r = resources[id], ms = remainingMs(hit.key, id);
-    const right = ms > 0 ? `<span class="q wait">${esc(tr("tip.wait", { t: left(ms) }))}</span>` : `<span class="q">×${q}</span>`;
-    return `<div class="row${ms > 0 ? " off" : ""}"><img src="${iconURL(r.iconId)}"><span>${esc(resName(r))}</span>` +
-      `<span class="lvl">${esc(tr("tip.lvl", { n: r.level ?? "?" }))}</span>${right}</div>`;
+  // une ligne par type de ressource : unités disponibles, repousse de l'unité la plus proche,
+  // et multiplicateur « xN » derrière le nom quand N unités partagent ce timer (à 20 s près)
+  const st = cellState(hit.key, hit.c);
+  const rows = hit.list.slice(0, 8).map(([id]) => {
+    const r = resources[id], s = st[id] || { down: 0, avail: 0, soonest: 0, rems: [] };
+    const parts = [];
+    if (s.avail > 0) parts.push(`<span class="q">×${s.avail}</span>`);
+    if (s.down > 0) parts.push(`<span class="q wait">${esc(tr("tip.wait", { t: left(s.soonest) }))}</span>`);
+    const same = s.rems.filter(ms => ms - s.soonest <= 20000).length;
+    const mult = same > 1 ? ` x${same}` : "";
+    return `<div class="row${s.avail === 0 ? " off" : ""}"><img src="${iconURL(r.iconId)}"><span>${esc(resName(r))}${mult}</span>` +
+      `<span class="lvl">${esc(tr("tip.lvl", { n: r.level ?? "?" }))}</span>${parts.join("")}</div>`;
   }).join("");
   const more = hit.list.length > 8 ? `<div class="lvl">${esc(tr("tip.more", { n: hit.list.length - 8 }))}</div>` : "";
   const markKey = keyLabel("mark");

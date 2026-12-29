@@ -7,13 +7,17 @@ from PyInstaller.utils.hooks import collect_all
 
 datas, binaries, hidden = [], [], []
 if sys.platform == "win32":
-    for pkg in ["dxcam", "comtypes"]:
+    for pkg in ["dxcam", "comtypes", "winrt"]:
         d, b, h = collect_all(pkg)
         datas += d; binaries += b; hidden += h
+    # sous-modules winrt utilisés par l'OCR (tooltip.py), importés paresseusement :
+    # collect_all("winrt") peut les manquer (paquet namespace réparti sur plusieurs distributions)
+    hidden += ["winrt.windows.media.ocr", "winrt.windows.globalization",
+               "winrt.windows.graphics.imaging"]
 elif sys.platform == "darwin":
     hidden += ["Quartz", "AppKit", "objc"]
 
-hidden += ["detector", "osapi", "gamedata", "mss"]
+hidden += ["detector", "osapi", "gamedata", "mss", "tooltip", "harvest"]
 
 a = Analysis(["engine.py"], pathex=["."], binaries=binaries, datas=datas, hiddenimports=hidden,
              excludes=["tkinter", "matplotlib", "pytest", "IPython", "UnityPy", "PIL"], noarchive=False)

@@ -195,12 +195,18 @@ function renderSummary() {
   const byId = new Map(data.resources.map(r => [String(r.id), r]));
   const delay = id => (settings.respawnJobs?.[byId.get(String(id))?.job] ?? settings.respawn) * 60000;
   const items = [];
-  for (const [key, at] of Object.entries(harvested)) {
+  for (const [key, v] of Object.entries(harvested)) {
     const m = mapsByKey.get(key);
     if (!m) continue;
-    const ends = Object.keys(m.res).map(id => at + delay(id));
-    const last = Math.max(...ends), first = Math.min(...ends);
-    if (last > now) items.push({ key, m, first, last });
+    let first = Infinity, down = 0, up = 0;
+    for (const [id, q] of Object.entries(m.res)) {
+      const end = delay(id);
+      const arr = v && Array.isArray(v[id]) ? v[id] : [];
+      const rems = arr.map(t => t + end).filter(e => e > now);
+      down += rems.length; up += q - rems.length;
+      if (rems.length) first = Math.min(first, ...rems);
+    }
+    if (down) items.push({ key, m, first, partial: up > 0 });
   }
   items.sort((a, b) => a.first - b.first);
   const fmt = ms => ms < 60000 ? t("lessMin") : t("min", { n: Math.ceil(ms / 60000) });
@@ -210,7 +216,7 @@ function renderSummary() {
   }
   box.innerHTML = `<h2>${esc(t("harvest.pendingN", { n: items.length }))}</h2>` + items.slice(0, 8).map(it =>
     `<div class="summary-row"><span>[${it.m.x}, ${it.m.y}] ${it.m.world !== 1 ? "· " + esc(worldName(it.m.world)) : ""}</span>` +
-    `<span class="when">${esc(it.first > now ? t("harvest.in", { t: fmt(it.first - now) }) : t("harvest.partial"))}</span></div>`).join("") +
+    `<span class="when">${esc(it.partial ? t("harvest.partial") : t("harvest.in", { t: fmt(it.first - now) }))}</span></div>`).join("") +
     (items.length > 8 ? `<div class="muted">${esc(t("harvest.more", { n: items.length - 8 }))}</div>` : "");
 }
 
@@ -273,6 +279,7 @@ function bind(id, key, parse = v => v, fmt) {
   bind("opacity", "opacity", Number, v => Math.round(v * 100) + " %");
   bind("markerScale", "markerScale", Number, v => "×" + Number(v).toFixed(1));
   bind("hideHarvested", "hideHarvested");
+  bind("autoHarvest", "autoHarvest");
   bind("lang", "lang");
   buildDelays();
   bind("lvlMax", "lvlMax", Number);
@@ -290,5 +297,6 @@ function bind(id, key, parse = v => v, fmt) {
     settings = s;
     $("visible").checked = s.visible;
     $("hideHarvested").checked = s.hideHarvested;
+    $("autoHarvest").checked = s.autoHarvest;
   });
 })();

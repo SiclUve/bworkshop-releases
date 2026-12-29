@@ -44,6 +44,7 @@ const DEFAULTS = {
   opacity: 0.95,
   markerScale: 1,
   hideHarvested: true,
+  autoHarvest: true,       // détecte les récoltes via l'infobulle des ressources (moteur)
   respawn: 20,            // délai de repousse par défaut (min)
   respawnJobs: { "Paysan": 10 },   // céréales : ~10 min ; le reste est une estimation
   visible: true,
@@ -85,13 +86,61 @@ function loadSettings() {
   if (!MAC && settings.keys) for (const [id, acc] of Object.entries(settings.keys))
     if (typeof acc === "string") settings.keys[id] = acc.replace(/(^|\+)Control(?=\+)/, "$1CommandOrControl");
 }
-// oublie les maps dont toutes les ressources ont repoussé (le fichier ne grossit plus sans fin)
+// délais de repousse (ms) : défaut + par métier
+function delayMs() {
+  return [Number(settings.respawn) || 0,
+    ...Object.values(settings.respawnJobs || {}).map(Number)].filter(n => n > 0).map(n => n * 60000);
+}
+// ressources de chaque map (key -> { resId: quantité }), depuis les données du cache
+let mapResCache = null;
+function mapResources() {
+  if (mapResCache) return mapResCache;
+  mapResCache = new Map();
+  try {
+    for (const m of readData().maps || []) {
+      const k = m.world + ":" + m.x + "," + m.y;
+      // coords partagées par plusieurs maps (intérieurs de mines…) : on fusionne les quantités,
+      // comme le fait l'overlay pour l'affichage
+      const cur = mapResCache.get(k) || {};
+      for (const [id, q] of Object.entries(m.res || {})) cur[id] = (cur[id] || 0) + q;
+      mapResCache.set(k, cur);
+    }
+  } catch { /* cache absent */ }
+  return mapResCache;
+}
+// ressource affichée sur la minimap ? (même règle que l'overlay : liste activée + niveau max)
+let resByIdCache = null;
+function resourceShown(id) {
+  if (!resByIdCache) {
+    resByIdCache = new Map();
+    try { for (const r of readData().resources || []) resByIdCache.set(String(r.id), r); } catch { /* cache absent */ }
+  }
+  const r = resByIdCache.get(String(id));
+  if (!r) return false;
+  if (settings.enabled && !settings.enabled.includes(String(id))) return false;
+  return (r.level ?? 0) <= settings.lvlMax;
+}
+// entrée harvested[key] sous forme { resId: [ts...] } ; null si la map est inconnue des données
+function harvestEntry(key) {
+  if (!mapResources().has(key)) return null;
+  const v = harvested[key];
+  return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+}
+// oublie les unités dont le délai est écoulé (le fichier ne grossit plus sans fin)
 function pruneHarvested() {
-  const maxMs = Math.max(Number(settings.respawn) || 0, ...Object.values(settings.respawnJobs || {}).map(Number).filter(n => n > 0)) * 60000;
+  const dms = delayMs();
+  if (!dms.length) return;
+  const maxMs = Math.max(...dms);
   const now = Date.now();
   let n = 0;
-  for (const [k, t] of Object.entries(harvested)) {
-    if (typeof t !== "number" || now - t > maxMs) { delete harvested[k]; n++; }
+  for (const [k, v] of Object.entries(harvested)) {
+    if (!v || typeof v !== "object" || Array.isArray(v)) { delete harvested[k]; n++; continue; }
+    for (const [id, arr] of Object.entries(v)) {
+      const keep = Array.isArray(arr) ? arr.filter(t => typeof t === "number" && now - t <= maxMs) : [];
+      if (keep.length !== (arr || []).length) n++;
+      if (keep.length) v[id] = keep; else { delete v[id]; n++; }
+    }
+    if (!Object.keys(v).length) { delete harvested[k]; n++; }
   }
   if (n) saveHarvested();
 }
@@ -178,6 +227,11 @@ function stopDetector() {
 }
 
 function onState(st) {
+  if (st.event === "harvest") {                              // événement du moteur, pas un état
+    harvestLog("JS <- " + JSON.stringify(st));
+    onAutoHarvest(st);
+    return;
+  }
   if (DEMO && demoWin) {
     // en démo, la "fenêtre du jeu" est la zone client de la fausse fenêtre
     const b = demoWin.getContentBounds();
@@ -429,14 +483,67 @@ ipcMain.on("set-settings", (_e, patch) => {
 // `on` vient de l'overlay, qui sait si la map est encore en repousse (délai selon ses ressources)
 ipcMain.on("toggle-harvest", (_e, key, on) => {
   if (on === undefined) {
-    const maxMin = Math.max(settings.respawn, ...Object.values(settings.respawnJobs || {}));
-    on = !(harvested[key] && Date.now() - harvested[key] < maxMin * 60000);
+    const maxMs = Math.max(...delayMs(), 0);
+    const v = harvestEntry(key);
+    on = !(v && Object.values(v).some(arr => arr.some(t => Date.now() - t < maxMs)));
   }
-  if (on) harvested[key] = Date.now(); else delete harvested[key];
+  if (on) markMap(key, Date.now()); else delete harvested[key];
   saveHarvested();
   broadcast("harvested", harvested);
 });
+// marquage manuel : toutes les unités de toutes les ressources de la map
+function markMap(key, at) {
+  const res = mapResources().get(key);
+  if (!res) return harvestLog("marquage ignoré (map inconnue " + key + ")");
+  const h = {};
+  for (const [id, q] of Object.entries(res)) h[id] = Array(Math.max(1, q | 0)).fill(at);
+  harvested[key] = h;
+}
 ipcMain.on("reset-harvest", () => { harvested = {}; saveHarvested(); broadcast("harvested", harvested); });
+
+// journal de debug partagé avec le moteur (mr-harvest.log dans le dossier d'état)
+function harvestLog(msg) {
+  try {
+    fs.appendFileSync(path.join(app.getPath("userData"), "mr-harvest.log"),
+      new Date().toTimeString().slice(0, 8) + " " + msg + "\n");
+  } catch { /* journal indisponsible */ }
+}
+
+// récolte détectée par le moteur (infobulle de ressource, voir tools/harvest.py) : les timers
+// sont par ressource et par unité — harvested[key] = { resId: [ts...] }
+function onAutoHarvest(st) {
+  if (!settings.autoHarvest || !st.key || !st.res) return harvestLog("ignoré (réglage off ou clé absente)");
+  const now = Date.now();
+  const dms = delayMs();
+  if (!dms.length) return harvestLog("ignoré (aucun délai)");
+  const maxMs = Math.max(...dms), minMs = Math.min(...dms);
+  const key = st.key, id = String(st.res);
+  const base = harvestEntry(key);
+  if (!base) return harvestLog("ignoré (map inconnue " + key + ")");
+  const qty = (mapResources().get(key) || {})[id] || 1;
+  let arr = (Array.isArray(base[id]) ? base[id] : []).filter(t => now - t < maxMs);
+  if (st.kind === "skip") {
+    // map quittée sans récolte : ne marque que les ressources AFFICHÉES (règle utilisateur :
+    // ce qu'on n'affiche pas n'est pas considéré comme déjà récolté) ; complète les unités
+    // non marquées avec le timer raccourci
+    if (!resourceShown(id)) return harvestLog("skip ignoré (ressource non affichée) " + key + " res=" + id);
+    if (arr.length >= qty) return harvestLog("skip ignoré (déjà complet) " + key + " res=" + id);
+    while (arr.length < qty) arr.push(now - minMs / 2);
+  } else {
+    // click (timer complet dès le clic) ou transition (milieu estimé) : une unité de plus ;
+    // si toutes sont déjà marquées, on recycle la plus ancienne
+    let at;
+    if (st.kind === "click") at = st.t1;
+    else if (st.kind === "transition") at = Math.round(((st.t0 || now) + st.t1) / 2);
+    else return harvestLog("ignoré (type inconnu " + st.kind + ")");
+    if (arr.length >= qty) arr.splice(arr.indexOf(Math.min(...arr)), 1);
+    arr.push(at);
+  }
+  harvested[key] = { ...base, [id]: arr };
+  harvestLog("marque " + st.kind + " " + key + " res=" + id + " unites=" + arr.length);
+  saveHarvested();
+  broadcast("harvested", harvested);
+}
 ipcMain.handle("get-keys", () => keysInfo());
 // barre de titre intégrée
 ipcMain.on("win", (e, what) => {
