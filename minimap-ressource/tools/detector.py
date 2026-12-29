@@ -649,8 +649,18 @@ def serve(interval):
 
     while True:
         now = time.perf_counter()
-        if now - win_at > 0.25:                      # la fenêtre ne bouge pas souvent
+        if now - win_at > 0.1:                       # focus sondé de près : alt-tab réactif
             win, win_at = dofus_window(), now
+        if win and not win[3] and win[2][2] >= 100 and win[2][3] >= 100:
+            # Jeu au second plan : on gèle l'analyse. Capturer une fenêtre recouverte par une
+            # autre application ferait perdre la piste de la minimap (au retour : recherche
+            # complète de plusieurs secondes) ; ici on ne surveille que le focus, pour que
+            # l'overlay se masque et se réaffiche sans délai au alt-tab. Au retour, la piste
+            # conservée permet un re-verrouillage immédiat si la carte n'a pas bougé.
+            follower.drag, drag_sent = None, None
+            emit({"ok": False, "reason": "unfocused", "window": win[2], "focused": False})
+            time.sleep(0.05)
+            continue
         # glissement à la souris : la position suit le curseur, sans attendre l'image
         pred = follower.update(det, win) if win else None
         if pred is not None:
@@ -691,9 +701,9 @@ def serve(interval):
                     continue                         # glissement confirmé par l'image : le curseur fait foi
         # n'envoie que ce qui change (l'overlay redessine à chaque message)
         emit(out)
-        # jeu en arrière-plan ou fermé : on ralentit pour ne pas consommer de processeur
+        # jeu fermé ou réduit : on ralentit, mais on surveille le focus de près (alt-tab)
         if not (win and win[3]):
-            time.sleep(0.3)
+            time.sleep(0.1)
         elif follower.drag is None and not getattr(det, "moving", False):
             time.sleep(0.03)                         # rien ne bouge : ~25 analyses/s suffisent
 

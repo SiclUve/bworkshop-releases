@@ -231,9 +231,10 @@ function placeOverlay(st) {
   if (!overlay) return;
   const shouldShow = settings.visible && st.window && (st.focused || harvestMode || isOwnWindowFocused());
   if (!shouldShow) {
-    // masquage différé : une perte de focus d'un instant ne fait pas clignoter
+    // masquage différé : une perte de focus d'un instant ne fait pas clignoter (le détecteur
+    // sonde le focus toutes les 100 ms, ce délai couvre les allers-retours très brefs)
     if (overlay.isVisible() && !hideTimer) {
-      const delay = settings.visible && st.window ? 400 : 0;
+      const delay = settings.visible && st.window ? 150 : 0;
       hideTimer = setTimeout(() => { hideTimer = null; if (overlay && !overlay.isDestroyed()) overlay.hide(); }, delay);
     }
     return;
