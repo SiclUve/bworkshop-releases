@@ -42,7 +42,10 @@ function resize() {
 
 const visible = id => {
   const r = resources[id];
-  return r && (!settings.enabled || settings.enabled.includes(String(id))) && (r.level ?? 0) <= settings.lvlMax;
+  if (!r || (settings.enabled && !settings.enabled.includes(String(id)))) return false;
+  // l'eau (seule ressource du job « Base ») échappe au niveau min : cochée = visible
+  if (r.job === "Base") return (r.level ?? 0) <= settings.lvlMax;
+  return (r.level ?? 0) >= (settings.lvlMin ?? 1) && (r.level ?? 0) <= settings.lvlMax;
 };
 // délai de repousse d'une ressource (min) : celui de son métier, sinon le délai par défaut
 const delayMin = id => settings.respawnJobs?.[resources[id]?.job] ?? settings.respawn;

@@ -48,7 +48,7 @@ function buildList() {
       row.dataset.name = (resName(r) + " " + r.name).toLowerCase();
       row.innerHTML = `<input type="checkbox" value="${r.id}" ${on.has(String(r.id)) ? "checked" : ""}>
         <img src="${iconURL(r.iconId)}" alt="" loading="lazy"><span>${esc(resName(r))}</span>
-        <span class="lvl">${esc(t("res.lvl", { n: r.level ?? "?" }))} · ${esc(t("res.maps", { n: counts[r.id] || 0 }))}</span>`;
+        <span class="lvl">${esc(t("res.lvl", { n: r.level ?? "?" }))} · ${esc(t(counts[r.id] === 1 ? "res.mapsOne" : "res.maps", { n: counts[r.id] || 0 }))}</span>`;
       sec.appendChild(row);
     }
     box.appendChild(sec);
@@ -208,7 +208,7 @@ function renderSummary() {
     box.innerHTML = `<h2>${esc(t("harvest.pending"))}</h2><span class="muted">${esc(t("harvest.none"))}</span>`;
     return;
   }
-  box.innerHTML = `<h2>${esc(t("harvest.pendingN", { n: items.length }))}</h2>` + items.slice(0, 8).map(it =>
+  box.innerHTML = `<h2>${esc(t(items.length === 1 ? "harvest.pendingNOne" : "harvest.pendingN", { n: items.length }))}</h2>` + items.slice(0, 8).map(it =>
     `<div class="summary-row"><span>[${it.m.x}, ${it.m.y}] ${it.m.world !== 1 ? "· " + esc(worldName(it.m.world)) : ""}</span>` +
     `<span class="when">${esc(it.first > now ? t("harvest.in", { t: fmt(it.first - now) }) : t("harvest.partial"))}</span></div>`).join("") +
     (items.length > 8 ? `<div class="muted">${esc(t("harvest.more", { n: items.length - 8 }))}</div>` : "");
@@ -255,6 +255,7 @@ function bind(id, key, parse = v => v, fmt) {
 
   data = await window.mr.getData();
   settings = await window.mr.getSettings();
+  settings.lvlMin ??= 1; settings.lvlMax ??= 200;
   setupTabs();
   for (const m of data.maps) mapsByKey.set(m.world + ":" + m.x + "," + m.y, m);
   harvested = await window.mr.getHarvested();
@@ -275,7 +276,32 @@ function bind(id, key, parse = v => v, fmt) {
   bind("hideHarvested", "hideHarvested");
   bind("lang", "lang");
   buildDelays();
-  bind("lvlMax", "lvlMax", Number);
+  // curseurs de niveau : les ressources n'existent qu'aux niveaux 1, 10, 20, …, 200 ;
+  // le curseur porte un index dans cette liste (0-20), le réglage garde le niveau réel
+  const LEVELS = [1, ...Array.from({ length: 20 }, (_, i) => (i + 1) * 10)];
+  const lvlIndex = v => LEVELS.reduce((b, l, i) => (Math.abs(l - v) < Math.abs(LEVELS[b] - v) ? i : b), 0);
+  for (const key of ["lvlMin", "lvlMax"]) {
+    const el = $(key), out = $(key + "Out");
+    el.value = lvlIndex(settings[key]);
+    out.textContent = LEVELS[el.value];
+    el.addEventListener("input", () => {
+      out.textContent = LEVELS[el.value];
+      window.mr.setSettings({ [key]: LEVELS[el.value] });
+    });
+  }
+  // les deux curseurs ne se croisent pas : monter le min pousse le max, baisser le max tire le min
+  $("lvlMin").addEventListener("input", () => {
+    if (Number($("lvlMin").value) <= Number($("lvlMax").value)) return;
+    $("lvlMax").value = $("lvlMin").value;
+    $("lvlMaxOut").textContent = LEVELS[$("lvlMax").value];
+    window.mr.setSettings({ lvlMax: LEVELS[$("lvlMax").value] });
+  });
+  $("lvlMax").addEventListener("input", () => {
+    if (Number($("lvlMax").value) >= Number($("lvlMin").value)) return;
+    $("lvlMin").value = $("lvlMax").value;
+    $("lvlMinOut").textContent = LEVELS[$("lvlMin").value];
+    window.mr.setSettings({ lvlMin: LEVELS[$("lvlMin").value] });
+  });
   buildList();
   $("search").addEventListener("input", () => {
     const q = $("search").value.trim().toLowerCase();

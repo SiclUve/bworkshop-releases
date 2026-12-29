@@ -40,6 +40,7 @@ const APP_ICON = path.join(__dirname, "build", WIN ? "icon.ico" : "icon.png");
 const SETTINGS_FILE = () => path.join(app.getPath("userData"), "settings.json");
 const DEFAULTS = {
   enabled: null,          // null = toutes les ressources
+  lvlMin: 1,
   lvlMax: 200,
   opacity: 0.95,
   markerScale: 1,
