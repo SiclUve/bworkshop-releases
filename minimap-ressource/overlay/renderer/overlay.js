@@ -37,6 +37,7 @@ function icon(iconId) {
 function resize() {
   canvas.width = Math.round(innerWidth * devicePixelRatio);
   canvas.height = Math.round(innerHeight * devicePixelRatio);
+  sprites.clear();               // devicePixelRatio a pu changer (fenêtre déplacée d'écran)
   dirty = true;
 }
 
@@ -119,24 +120,44 @@ function drawIcons(list, sx, sy, cw, ch, k) {
   for (let i = 0; i < n; i++) {
     const [id, q] = list[i];
     const x = gx + (i % cols) * size, y = gy + Math.floor(i / cols) * size;
-    const im = icon(resources[id].iconId);
-    if (im) drawImageHalo(im, x, y, size);
+    drawIconHalo(resources[id].iconId, x, y, size);
     if (size >= 18 * devicePixelRatio) badge(String(q), x + size, y + size, Math.max(9 * devicePixelRatio, size * 0.3));
   }
 }
 
+// Icône + halo pré-rendus dans un sprite : shadowBlur est très coûteux à chaque image,
+// on ne le paie qu'à la création du sprite (cache par icône et taille, au pixel près).
+const sprites = new Map();
+function haloSprite(iconId, size) {
+  const px = Math.max(4, Math.round(size));
+  const key = iconId + "@" + px;
+  let sp = sprites.get(key);
+  if (sp) return sp;
+  const im = icon(iconId);
+  if (!im) return null;                    // image pas encore chargée : on réessaiera (onload → dirty)
+  const blur = Math.max(2, px * 0.12), pad = Math.ceil(blur * 1.5) + 2;
+  const c = document.createElement("canvas");
+  c.width = c.height = px + 2 * pad;
+  const g = c.getContext("2d");
+  g.shadowColor = "rgba(255,255,255,.75)";
+  g.shadowBlur = blur;
+  g.drawImage(im, pad, pad, px, px);
+  if (sprites.size > 500) sprites.clear();  // zoom continu : borne la mémoire du cache
+  sp = { c, pad, px };
+  sprites.set(key, sp);
+  return sp;
+}
+
 // pas de fond ni de contour sombre : icône nue avec un léger halo clair pour la lisibilité
-function drawImageHalo(im, x, y, size) {
-  ctx.save();
-  ctx.shadowColor = "rgba(255,255,255,.75)";
-  ctx.shadowBlur = Math.max(2, size * 0.12);
-  ctx.drawImage(im, x, y, size, size);
-  ctx.restore();
+function drawIconHalo(iconId, x, y, size) {
+  const sp = haloSprite(iconId, size);
+  if (!sp) return;
+  const k = size / sp.px;                  // taille demandée vs taille du sprite (arrondie au px)
+  ctx.drawImage(sp.c, x - sp.pad * k, y - sp.pad * k, sp.c.width * k, sp.c.height * k);
 }
 
 function drawOne([id], cx, cy, size) {
-  const im = icon(resources[id].iconId);
-  if (im) drawImageHalo(im, cx - size / 2, cy - size / 2, size);
+  drawIconHalo(resources[id].iconId, cx - size / 2, cy - size / 2, size);
 }
 
 function drawDot([id], cx, cy, r) {
