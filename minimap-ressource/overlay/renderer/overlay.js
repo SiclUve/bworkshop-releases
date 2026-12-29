@@ -235,8 +235,8 @@ function updateTip() {
     if (!tipEl.hidden && (!tip.key || (motion.vx || motion.vy))) tipEl.hidden = true;
     return;
   }
-  // contenu rafraîchi au changement de map, de récolte, ou toutes les 15 s (compte à rebours)
-  const ver = tip.key + "|" + (harvested[tip.key] || 0) + "|" + Math.floor(Date.now() / 15000);
+  // contenu rafraîchi au changement de map, de récolte, de position de note, ou toutes les 15 s
+  const ver = tip.key + "|" + (harvested[tip.key] || 0) + "|" + (settings.tipPos || "minimap") + "|" + Math.floor(Date.now() / 15000);
   if (!tipEl.hidden && tipEl.dataset.key === ver) return;
   const hit = cellAt(tip.x * devicePixelRatio, tip.y * devicePixelRatio);
   if (!hit) { tipEl.hidden = true; return; }
@@ -254,11 +254,33 @@ function updateTip() {
   tipEl.innerHTML = `<div class="pos">[${hit.c.x}, ${hit.c.y}]</div>${rows}${more}${hint}`;
   tipEl.dataset.key = ver;
   tipEl.hidden = false;
-  // à côté du curseur, sans sortir de la fenêtre
+  // Position de la note selon le réglage « tipPos » :
+  // - « minimap » (défaut) : sur la minimap, près du curseur ;
+  // - « beside » : à côté du rectangle de la minimap, du côté le plus proche du curseur
+  //   qui a la place (pour ne pas masquer les icônes) ; à défaut (grande carte qui occupe
+  //   presque toute la fenêtre), repli près du curseur.
   const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
-  let x = tip.x + 16, y = tip.y + 16;
-  if (x + w > innerWidth - 4) x = tip.x - w - 12;
-  if (y + h > innerHeight - 4) y = tip.y - h - 12;
+  const dpr = devicePixelRatio;
+  const [rx, ry, rw, rh] = (state.rect || [0, 0, 0, 0]).map(v => v / dpr);
+  let x, y;
+  if (settings.tipPos === "beside" && rw > 0 && rh > 0) {
+    const cands = [
+      [rx + rw / 2 - w / 2, ry - h - 10],        // au-dessus du rectangle
+      [rx - w - 10, ry + rh / 2 - h / 2],        // à gauche
+      [rx + rw / 2 - w / 2, ry + rh + 10],       // en dessous
+      [rx + rw + 10, ry + rh / 2 - h / 2],       // à droite
+    ].filter(([cx, cy]) => cx >= 4 && cy >= 4 && cx + w <= innerWidth - 4 && cy + h <= innerHeight - 4);
+    if (cands.length) {
+      const near = (a, b) => Math.hypot(a[0] + w / 2 - tip.x, a[1] + h / 2 - tip.y)
+        <= Math.hypot(b[0] + w / 2 - tip.x, b[1] + h / 2 - tip.y) ? a : b;
+      [x, y] = cands.reduce(near);
+    }
+  }
+  if (x === undefined) {
+    x = tip.x + 16; y = tip.y + 16;
+    if (x + w > innerWidth - 4) x = tip.x - w - 12;
+    if (y + h > innerHeight - 4) y = tip.y - h - 12;
+  }
   tipEl.style.left = Math.max(4, x) + "px";
   tipEl.style.top = Math.max(4, y) + "px";
 }

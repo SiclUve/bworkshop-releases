@@ -50,6 +50,7 @@ const DEFAULTS = {
   bigMap: true,           // afficher aussi sur la grande carte du monde
   openOnStart: true,      // ouvrir les réglages au démarrage
   tooltip: true,          // infobulle au survol d'une map (ressources, quantités)
+  tipPos: "minimap",      // position de cette infobulle : "minimap" (près du curseur) | "beside" (à côté)
   keys: {},               // raccourcis modifiés (id d'action -> combinaison, "" = désactivé)
   lang: "auto",           // auto | fr | en
   autoStart: false,       // lancer avec l'ordinateur

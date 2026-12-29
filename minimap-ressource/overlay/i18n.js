@@ -54,6 +54,7 @@
       "act.settings": "Ouvrir les réglages",
 
       "disp.tooltip": "Détail au survol d'une map", "disp.tooltipNote": "(ressources, quantités, repousse)",
+      "disp.tipPos": "Position de l'infobulle", "tipPos.minimap": "Sur la minimap (près du curseur)", "tipPos.beside": "À côté de la minimap",
       "disp.bigMap": "Afficher aussi sur la grande carte du monde",
       "disp.openOnStart": "Ouvrir cette fenêtre au démarrage",
       "disp.autoStart": "Lancer avec l'ordinateur",
@@ -135,6 +136,7 @@
       "act.settings": "Open settings",
 
       "disp.tooltip": "Details when hovering a map", "disp.tooltipNote": "(resources, amounts, respawn)",
+      "disp.tipPos": "Tooltip position", "tipPos.minimap": "On the minimap (near cursor)", "tipPos.beside": "Beside the minimap",
       "disp.bigMap": "Also show on the big world map",
       "disp.openOnStart": "Open this window on start",
       "disp.autoStart": "Start with the computer",

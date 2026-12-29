@@ -270,6 +270,7 @@ function bind(id, key, parse = v => v, fmt) {
   bind("openOnStart", "openOnStart");
   bind("autoStart", "autoStart");
   bind("tooltip", "tooltip");
+  bind("tipPos", "tipPos");
   bind("opacity", "opacity", Number, v => Math.round(v * 100) + " %");
   bind("markerScale", "markerScale", Number, v => "×" + Number(v).toFixed(1));
   bind("hideHarvested", "hideHarvested");
